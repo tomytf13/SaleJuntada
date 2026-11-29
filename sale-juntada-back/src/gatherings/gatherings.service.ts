@@ -54,7 +54,12 @@ import {
   zonedWallClockToUtc,
 } from "./slots";
 
-/** Zona de las juntadas ya creadas y de las nuevas que no declaren otra. */
+/**
+ * Respaldo para pedidos que no declaren zona. La web siempre manda la del
+ * navegador de quien organiza, así que no es la zona "de la app": existe por
+ * compatibilidad y coincide con el default de la columna en el esquema, que
+ * es la zona con la que quedaron las juntadas anteriores a ese campo.
+ */
 export const DEFAULT_TIME_ZONE = "America/Argentina/Buenos_Aires";
 
 /**

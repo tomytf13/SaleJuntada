@@ -12,13 +12,13 @@ import { SparkIcon } from "./SparkIcon";
 import { useAuth } from "../auth/useAuth";
 import {
   avatarPresets,
-  dateAtMinutes,
   dateDaysFromNow,
   dateInputValue,
   makeAvatarThumbnail,
   minutesFromTime,
   storeParticipantSession,
 } from "../utils/gatheringHelpers";
+import { scheduleInstant } from "../utils/schedule";
 
 const LocationPicker = lazy(() =>
   import("./LocationPicker").then((module) => ({
@@ -155,6 +155,10 @@ export function CreateGatheringDialog({
       return;
     }
 
+    // Los horarios se interpretan en la zona del navegador de quien organiza,
+    // así todo el grupo lee la misma hora de pared.
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
     setIsSubmitting(true);
     setApiError("");
     try {
@@ -167,15 +171,13 @@ export function CreateGatheringDialog({
           locationHint: place || undefined,
           locationLatitude: selectedLocation?.latitude,
           locationLongitude: selectedLocation?.longitude,
-          windowStart: dateAtMinutes(from, startMinutes).toISOString(),
-          windowEnd: dateAtMinutes(to, endMinutes).toISOString(),
+          windowStart: scheduleInstant(from, startMinutes, timeZone).toISOString(),
+          windowEnd: scheduleInstant(to, endMinutes, timeZone).toISOString(),
           durationMinutes: createDuration,
           dailyStartMinutes: startMinutes,
           dailyEndMinutes: endMinutes,
           slotStepMinutes: 60,
-          // Los horarios se interpretan en la zona de quien organiza, así
-          // todo el grupo lee la misma hora de pared.
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          timeZone,
         },
         accessToken,
       );

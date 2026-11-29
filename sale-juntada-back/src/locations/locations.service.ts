@@ -80,16 +80,21 @@ export class LocationsService {
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("addressdetails", "1");
       url.searchParams.set("limit", "5");
-      url.searchParams.set("countrycodes", "ar");
 
-      const response = await fetch(url, {
-        headers: {
-          Accept: "application/json",
-          "User-Agent":
-            "SaleJuntada/0.1 (https://sale-juntada-front.vercel.app)",
-        },
-      });
-      this.nextRequestAt = Date.now() + MIN_REQUEST_SPACING_MS;
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          headers: {
+            Accept: "application/json",
+            "User-Agent":
+              "SaleJuntada/0.1 (https://sale-juntada-front.vercel.app)",
+          },
+        });
+      } finally {
+        // Un intento que falla también le llegó (o pudo llegarle) a
+        // Nominatim, así que el siguiente tiene que esperar igual.
+        this.nextRequestAt = Date.now() + MIN_REQUEST_SPACING_MS;
+      }
       if (!response.ok) {
         throw new BadGatewayException(
           "El buscador de direcciones no está disponible",

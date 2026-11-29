@@ -282,6 +282,7 @@ export type GatheringHistoryItem = {
   finalizedStart?: string | null;
   windowStart: string;
   windowEnd: string;
+  timeZone?: string;
   createdAt: string;
   updatedAt: string;
   participantCount: number;

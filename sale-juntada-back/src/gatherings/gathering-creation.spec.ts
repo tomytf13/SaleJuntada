@@ -137,7 +137,7 @@ describe("create — modo con fecha", () => {
     );
   });
 
-  it("respeta la zona horaria por defecto del proyecto", async () => {
+  it("usa el respaldo sólo si el pedido no declara zona", async () => {
     const { prisma, created } = buildPrisma();
 
     await buildService(prisma).create(
@@ -308,6 +308,58 @@ describe("create — validación de los dos modos", () => {
         baseDto({ startsAt: "2026-08-29T21:00:00.000Z", timeZone: "Marte/Olympus" }),
       ),
     ).rejects.toThrow("La zona horaria no es válida");
+  });
+});
+
+describe("create — juntada armada desde otro país", () => {
+  // Sábado 12/6/2027, de 19:00 a 23:00 de quien organiza. Los instantes son
+  // los que manda un navegador configurado en cada zona.
+  it.each([
+    ["Europe/Madrid", "2027-06-12T17:00:00.000Z", "2027-06-12T21:00:00.000Z"],
+    ["America/Mexico_City", "2027-06-13T01:00:00.000Z", "2027-06-13T05:00:00.000Z"],
+    ["Asia/Tokyo", "2027-06-12T10:00:00.000Z", "2027-06-12T14:00:00.000Z"],
+    // Nombre anterior de Asia/Kolkata, que varios navegadores todavía informan.
+    ["Asia/Calcutta", "2027-06-12T13:30:00.000Z", "2027-06-12T17:30:00.000Z"],
+  ])(
+    "guarda la zona del navegador y confirma las 19:00 locales (%s)",
+    async (timeZone, windowStart, windowEnd) => {
+      const { prisma, created } = buildPrisma();
+
+      await buildService(prisma).create(
+        baseDto({
+          timeZone,
+          windowStart,
+          windowEnd,
+          dailyStartMinutes: 19 * 60,
+          dailyEndMinutes: 23 * 60,
+          durationMinutes: 240,
+          slotStepMinutes: 60,
+        }),
+      );
+
+      // Si los horarios se calcularan en la zona por defecto, caerían fuera
+      // de la ventana y no habría un único bloque que confirmar.
+      expect(creationData(created)).toMatchObject({
+        timeZone,
+        status: GatheringStatus.CONFIRMED,
+        finalizedStart: new Date(windowStart),
+        finalizedEnd: new Date(windowEnd),
+      });
+    },
+  );
+
+  it("deriva el día de una fecha fija en la zona declarada", async () => {
+    const { prisma, created } = buildPrisma();
+
+    // 15:30 UTC del 12 ya es el 13 en Tokio.
+    await buildService(prisma).create(
+      baseDto({ startsAt: "2027-06-12T15:30:00.000Z", timeZone: "Asia/Tokyo" }),
+    );
+
+    expect(creationData(created)).toMatchObject({
+      windowStart: new Date("2027-06-12T15:00:00.000Z"),
+      windowEnd: new Date("2027-06-13T15:00:00.000Z"),
+    });
   });
 });
 
