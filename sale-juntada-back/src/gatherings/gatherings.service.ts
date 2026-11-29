@@ -39,6 +39,7 @@ import { UpdateDietaryProfileDto } from "./dto/update-dietary-profile.dto";
 import { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { UpdateGatheringDto } from "./dto/update-gathering.dto";
 import { UpdatePaymentAliasDto } from "./dto/update-payment-alias.dto";
+import { withSocialLinks } from "./social/with-social-links";
 import { UpdatePurchasePlanDto } from "./dto/update-purchase-plan.dto";
 import { UpdatePurchaseContributionStatusDto } from "./dto/update-purchase-contribution-status.dto";
 import { UpsertPurchaseContributionDto } from "./dto/upsert-purchase-contribution.dto";
@@ -601,7 +602,11 @@ export class GatheringsService {
       updatedAt: gathering.updatedAt,
       locationLatitude: gathering.locationLatitude,
       locationLongitude: gathering.locationLongitude,
-      participants: gathering.participants,
+      participants: await withSocialLinks(
+        this.prisma,
+        gathering.id,
+        gathering.participants,
+      ),
       // Cómo respondió el grupo es información del grupo: sólo va en esta
       // rama. Se calcula sobre los participantes ya cargados, sin volver a
       // consultar la base.
@@ -1118,9 +1123,17 @@ export class GatheringsService {
   }
 
   async updateInstagram(gatheringId: string, participantId: string, token: string | undefined, dto: UpdateInstagramDto) {
-    await this.participantAuth.requireParticipant(gatheringId, participantId, token);
+    const participant = await this.participantAuth.requireParticipant(gatheringId, participantId, token);
+    const instagramUsername = dto.instagramUsername || null;
+    // Una versión vieja de la app (PWA en caché) todavía usa esta ruta: el
+    // perfil de la cuenta, si existe, no puede quedar con el valor anterior.
+    if (participant.authUserId) {
+      await this.prisma.userSocialProfile.updateMany({
+        where: { authUserId: participant.authUserId }, data: { instagramUsername },
+      });
+    }
     return this.prisma.participant.update({
-      where: { id: participantId }, data: { instagramUsername: dto.instagramUsername || null },
+      where: { id: participantId }, data: { instagramUsername },
       select: { id: true, instagramUsername: true },
     });
   }

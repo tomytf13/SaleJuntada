@@ -29,3 +29,30 @@ export function normalizeContactPhone(input: string, country: string): string | 
   }
   return phone.number;
 }
+
+/**
+ * Número para el perfil público, de cualquier país. Con `+` ya se entiende
+ * solo; sin él hace falta el país elegido: no se adivina ninguno, porque el
+ * prefijo equivocado llevaría el chat de WhatsApp a otra persona.
+ */
+export function normalizeWhatsappPhone(input: string, country: string): string {
+  const value = input.trim();
+  if (!value) return "";
+  const selected = isSupportedCountry(country) ? country : undefined;
+  if (!value.startsWith("+") && !selected) {
+    throw new Error("Elegí el país de tu WhatsApp o escribí el número empezando con +.");
+  }
+  const phone = parsePhoneNumberFromString(value, { defaultCountry: selected, extract: false });
+  if (!phone || phone.ext || !phone.isPossible()) {
+    throw new Error("Revisá tu número de WhatsApp e incluí el código de área.");
+  }
+  return phone.number;
+}
+
+/** Lo que se reconoce de un número internacional: su país y la parte local. */
+export function readInternationalPhone(input: string) {
+  const value = input.trim();
+  if (!value.startsWith("+")) return undefined;
+  const phone = parsePhoneNumberFromString(value, { extract: false });
+  return phone && { country: phone.country, nationalNumber: String(phone.nationalNumber) };
+}

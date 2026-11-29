@@ -66,7 +66,20 @@ function buildService(viewerToken: string | null) {
     gathering: {
       findUnique: jest.fn().mockResolvedValue(storedGathering),
     },
+    userSocialProfile: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          authUserId: "auth-host",
+          instagramUsername: "tomy.cuenta",
+          tiktokUsername: "tomy.tiktok",
+          facebookUsername: null,
+          whatsappPhone: "+5493815550000",
+          showWhatsapp: false,
+        },
+      ]),
+    },
     participant: {
+      findMany: jest.fn().mockResolvedValue([{ id: "host", authUserId: "auth-host" }]),
       findFirst: jest.fn(({ where }: { where: { responseToken?: string } }) =>
         Promise.resolve(
           viewerToken && where.responseToken === viewerToken
@@ -103,6 +116,7 @@ describe("getBySlug vista pública", () => {
     expect(result.participants).toEqual([]);
     expect(result.participantCount).toBe(2);
     expect(JSON.stringify(result)).not.toContain("tomy.private");
+    expect(JSON.stringify(result)).not.toContain("tomy.tiktok");
   });
 
   it("no filtra los nombres de las personas del grupo", async () => {
@@ -217,6 +231,21 @@ describe("getBySlug vista pública", () => {
 });
 
 describe("getBySlug vista de participante", () => {
+  it("suma las redes de la cuenta sin revelar el WhatsApp oculto ni la cuenta", async () => {
+    const result = await buildService(TOKEN).getBySlug("asado", TOKEN);
+
+    expect(result.participants[0]).toMatchObject({
+      instagramUsername: "tomy.cuenta",
+      tiktokUsername: "tomy.tiktok",
+      whatsappPhone: null,
+    });
+    // Sin perfil de cuenta no hay redes inventadas.
+    expect(result.participants[1]).toMatchObject({ instagramUsername: null, tiktokUsername: null });
+    expect(JSON.stringify(result)).not.toContain("5493815550000");
+    expect(JSON.stringify(result)).not.toContain("auth-host");
+    expect(JSON.stringify(result)).not.toContain("authUserId");
+  });
+
   it("devuelve coordenadas exactas y disponibilidad con token válido", async () => {
     const result = await buildService(TOKEN).getBySlug("asado", TOKEN);
 
