@@ -67,7 +67,7 @@ export function AttendanceSummary({
               <SocialLinks name={participant.name} person={participant} />
             </span>
             <span className="attendance-answer">
-              {gathering.status === "OPEN" ? formatAvailabilitySummary(participant.availabilities) : participant.rsvpStatus
+              {gathering.status === "OPEN" ? formatAvailabilitySummary(participant.availabilities, gathering.timeZone): participant.rsvpStatus
                 ? labels[participant.rsvpStatus]
                 : "Sin responder"}
               {participant.rsvpStatus === "GOING" && participant.plusOnes

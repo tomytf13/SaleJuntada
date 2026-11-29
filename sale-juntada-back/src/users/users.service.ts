@@ -52,6 +52,7 @@ export class UsersService {
             finalizedStart: true,
             windowStart: true,
             windowEnd: true,
+            timeZone: true,
             createdAt: true,
             updatedAt: true,
             _count: { select: { participants: true } },

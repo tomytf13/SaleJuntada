@@ -430,7 +430,7 @@ El frontend **no** busca mientras se tipea. [`LocationPicker.tsx`](../sale-junta
 
 ### Migración futura de proveedor
 
-Las reglas específicas de Nominatim (espaciado, `User-Agent`, `countrycodes=ar`, forma del resultado) están **todas** dentro de `LocationsService`. Ningún otro archivo del proyecto las conoce: el resto habla con `search(query) → LocationSearchResult[]`.
+Las reglas específicas de Nominatim (espaciado, `User-Agent`, forma del resultado; la búsqueda es mundial, sin `countrycodes`) están **todas** dentro de `LocationsService`. Ningún otro archivo del proyecto las conoce: el resto habla con `search(query) → LocationSearchResult[]`.
 
 **No se construyó** una abstracción de providers, interfaces ni factories: hay una sola implementación. Cuando aparezca la segunda (MapTiler, Stadia, Google Places), el punto de cambio es un archivo.
 

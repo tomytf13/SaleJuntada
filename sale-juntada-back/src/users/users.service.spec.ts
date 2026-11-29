@@ -42,3 +42,19 @@ describe("UsersService gathering deletion", () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
+
+describe("UsersService gathering history", () => {
+  it("incluye la zona de cada juntada para mostrar su día local", async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = { participant: { findMany } } as unknown as PrismaService;
+
+    await new UsersService(prisma).getGatheringHistory({
+      id: "auth-user",
+      email: "ana@example.com",
+    });
+
+    expect(findMany.mock.calls[0][0].select.gathering.select.timeZone).toBe(
+      true,
+    );
+  });
+});

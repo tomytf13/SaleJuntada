@@ -13,6 +13,27 @@ export function shiftDay(day: string, amount: number) {
   date.setUTCDate(date.getUTCDate() + amount);
   return date.toISOString().slice(0, 10);
 }
+/**
+ * Días entre el primero y el último que ofrece una juntada, contados en su
+ * zona. Con una franja que cruza la medianoche, `windowEnd` cae al día
+ * siguiente del último día elegido.
+ */
+export function windowDaySpan(gathering: {
+  windowStart: string;
+  windowEnd: string;
+  dailyEndMinutes?: number;
+  timeZone?: string;
+}) {
+  const first = calendarDate(gathering.windowStart, gathering.timeZone);
+  const last = shiftDay(
+    calendarDate(gathering.windowEnd, gathering.timeZone),
+    (gathering.dailyEndMinutes ?? 1440) >= 1440 ? -1 : 0,
+  );
+  return Math.max(
+    0,
+    Math.round((Date.parse(last) - Date.parse(first)) / 86_400_000),
+  );
+}
 export function clockTime(value: string, timeZone?: string) {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,

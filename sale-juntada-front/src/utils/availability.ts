@@ -1,17 +1,5 @@
 import type { Availability } from "../services/gatheringService";
 
-const dateFormatter = new Intl.DateTimeFormat("es-AR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
-const timeFormatter = new Intl.DateTimeFormat("es-AR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
 function joinTimes(times: string[]) {
   if (times.length < 2) return times[0] ?? "";
   if (times.length === 2) return `${times[0]} y ${times[1]}`;
@@ -20,7 +8,22 @@ function joinTimes(times: string[]) {
 
 export function formatAvailabilitySummary(
   availabilities: Availability[] | undefined,
+  timeZone: string | undefined,
 ) {
+  // En la zona de la juntada, igual que las opciones que se votaron.
+  const dateFormatter = new Intl.DateTimeFormat("es-AR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone,
+  });
+  const timeFormatter = new Intl.DateTimeFormat("es-AR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone,
+  });
+
   const availableSlots = [...(availabilities ?? [])]
     .filter((availability) => availability.kind === "AVAILABLE")
     .sort(
