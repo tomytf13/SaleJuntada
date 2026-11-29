@@ -29,3 +29,14 @@ export function normalizeContactPhone(input: string, country: string): string | 
   }
   return phone.number;
 }
+
+/** Número para el perfil público: acepta formato internacional o local argentino. */
+export function normalizeWhatsappPhone(input: string): string {
+  const value = input.trim();
+  if (!value) return "";
+  const phone = parsePhoneNumberFromString(value, { defaultCountry: "AR", extract: false });
+  if (!phone || phone.ext || !phone.isPossible()) {
+    throw new Error("Revisá tu número de WhatsApp e incluí el código de área.");
+  }
+  return phone.number;
+}

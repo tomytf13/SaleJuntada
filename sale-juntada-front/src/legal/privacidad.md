@@ -1,6 +1,6 @@
 # Política de privacidad de Sale Juntada
 
-**Versión de prueba · 22 de noviembre de 2026.**
+**Versión de prueba · 29 de noviembre de 2026.**
 
 Sale Juntada permite organizar encuentros, confirmar asistencia, coordinar qué lleva cada persona y distribuir gastos. Esta política explica qué información se utiliza en https://salejuntada.com.ar y cómo se comparte.
 
@@ -11,7 +11,7 @@ El responsable es **Tomás Agustín Figueroa**, con domicilio en **Próspero Gar
 ## 2. Información que usamos y para qué
 
 - **Cuenta:** al ingresar con Google recibimos el identificador de tu cuenta y los datos de perfil autorizados, como nombre, email y foto. Sirven para identificarte, mantener tu acceso y recuperar tus juntadas. No recibimos tu contraseña de Google.
-- **Perfil y contacto:** guardamos el nombre que usás en el grupo y, si los cargás, teléfono con código de país, imagen o ícono de perfil, usuario de Instagram y alias de pago. El teléfono no se verifica por SMS en el flujo actual. Instagram y el teléfono son opcionales.
+- **Perfil y contacto:** guardamos el nombre que usás en el grupo y, si los cargás, teléfono con código de país, imagen o ícono de perfil, usuarios de Instagram, TikTok y Facebook, número de WhatsApp y alias de pago. El teléfono no se verifica por SMS en el flujo actual. Las redes, WhatsApp y el teléfono son opcionales. Las redes y el número de WhatsApp se guardan en tu cuenta y valen para todas tus juntadas.
 - **Organización:** procesamos título, descripción, dirección o referencia del lugar, coordenadas seleccionadas, fechas, disponibilidad, asistencia, cantidad de acompañantes, identificación de cumpleañeros, compras, tareas y responsables.
 - **Gastos:** guardamos importes, descripciones, quién pagó, saldos calculados y confirmaciones de transferencias ingresadas por los participantes. No recibimos credenciales bancarias ni ejecutamos transferencias.
 - **Alimentación:** si usás esa función, guardamos las opciones que seleccionás y cómo vas a resolver tu comida, para mostrarlas al grupo. Algunas opciones pueden revelar información sobre salud. No es necesario completar este apartado para participar. Evitá incluir diagnósticos, historias clínicas o información sensible de otras personas.
@@ -27,9 +27,9 @@ La información necesaria para identificar tu cuenta y registrar tu participaci�
 
 **Quienes tienen el enlace de invitación:** pueden acceder al título, descripción, fechas, referencia o dirección del lugar que haya escrito el organizador y cantidad de participantes. El enlace puede reenviarse. No incluyas información confidencial en esos campos.
 
-**Quienes se unen a la juntada:** pueden ver los perfiles del grupo, asistencia, disponibilidad, identificación de cumpleañeros, Instagram opcional y la información compartida en los módulos habilitados: alimentación, pendientes, compras y gastos. Los alias de pago se muestran cuando son necesarios para coordinar las cuentas. El organizador puede gestionar la juntada, sus servicios y responsables.
+**Quienes se unen a la juntada:** pueden ver los perfiles del grupo, asistencia, disponibilidad, identificación de cumpleañeros, las redes sociales que cada persona haya cargado y la información compartida en los módulos habilitados: alimentación, pendientes, compras y gastos. Los alias de pago se muestran cuando son necesarios para coordinar las cuentas. El organizador puede gestionar la juntada, sus servicios y responsables.
 
-El teléfono y el email de autenticación no se publican en la lista general de invitados. Tus datos de acceso no se comparten con el grupo. Restringir la indexación de una invitación en buscadores no impide que alguien reenvíe su enlace o capture su contenido. Tampoco podemos retirar copias que otras personas hayan guardado fuera de la aplicación.
+El teléfono de contacto que cargás al sumarte y el email de autenticación no se publican en la lista general de invitados. El número de WhatsApp es un campo aparte: sólo se muestra si lo cargás y activás «Mostrar mi WhatsApp al grupo». Al activarlo, quienes se unieron a una juntada en la que estás pueden conocer ese número y escribirte; podés desactivarlo cuando quieras. Tus datos de acceso no se comparten con el grupo. Restringir la indexación de una invitación en buscadores no impide que alguien reenvíe su enlace o capture su contenido. Tampoco podemos retirar copias que otras personas hayan guardado fuera de la aplicación.
 
 ## 4. Proveedores y servicios externos
 
@@ -39,7 +39,7 @@ Usamos **Supabase** para autenticación y almacenamiento, **Vercel** para servir
 
 La ubicación del dispositivo se solicita únicamente cuando activás una función que la necesita y el navegador te pide permiso. Podés denegarlo y escribir el lugar manualmente. Si usás tu ubicación como lugar del encuentro y la guardás, sus coordenadas forman parte de la juntada.
 
-Al abrir Instagram u otros enlaces externos, pasás a servicios con sus propias políticas. Compartir voluntariamente una invitación por WhatsApp tampoco implica autorizar a Sale Juntada a leer tus conversaciones o tu agenda.
+Al abrir Instagram, TikTok, Facebook, WhatsApp u otros enlaces externos, pasás a servicios con sus propias políticas. Compartir voluntariamente una invitación por WhatsApp tampoco implica autorizar a Sale Juntada a leer tus conversaciones o tu agenda.
 
 Los proveedores pueden procesar datos fuera de Argentina. Podés consultar al responsable sobre los destinos y las condiciones aplicables.
 
@@ -59,7 +59,7 @@ Conservamos el historial de tus juntadas mientras mantengas tu cuenta activa, pa
 
 Esta conservación del historial no habilita a guardar cualquier dato sin necesidad: los registros técnicos y las copias de respaldo tienen una finalidad distinta y deben limitarse a lo necesario para seguridad, recuperación y obligaciones aplicables.
 
-El organizador puede eliminar una juntada mediante las opciones disponibles. Eliminarla no equivale a eliminar la cuenta de Google ni toda la información de autenticación o de perfil de pago. Desde «Tu cuenta» podés eliminar tu cuenta, tus juntadas organizadas, tu alias de perfil y tus suscripciones a recordatorios. En las juntadas de otras personas se conservan los movimientos compartidos con el nombre «Cuenta eliminada». También podés escribir al contacto de privacidad. La solicitud se analizará también respecto de los datos compartidos y de los derechos de otras personas.
+El organizador puede eliminar una juntada mediante las opciones disponibles. Eliminarla no equivale a eliminar la cuenta de Google ni toda la información de autenticación o de perfil de pago. Desde «Tu cuenta» podés eliminar tu cuenta, tus juntadas organizadas, tu alias de perfil, tus redes y número de WhatsApp, y tus suscripciones a recordatorios. En las juntadas de otras personas se conservan los movimientos compartidos con el nombre «Cuenta eliminada». También podés escribir al contacto de privacidad. La solicitud se analizará también respecto de los datos compartidos y de los derechos de otras personas.
 
 Si corresponde conservar alguna información por una obligación legal o para atender un reclamo, se informará el motivo y se limitará su uso.
 

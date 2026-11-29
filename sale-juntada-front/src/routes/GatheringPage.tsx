@@ -1,7 +1,7 @@
 import { GatheringFeedback } from "../components/GatheringFeedback";
 import { ExpenseSharesEditor } from "../components/ExpenseSharesEditor";
 import { GatheringReminders } from "../components/GatheringReminders";
-import { ParticipantInstagramEditor } from "../components/ParticipantInstagramEditor";
+import { SocialProfileEditor } from "../components/SocialProfileEditor";
 import { ParticipantProfileEditor } from "../components/ParticipantProfileEditor";
 import { GatheringDatePlace } from "../components/GatheringDatePlace";
 import { PublicInvitation } from "./PublicInvitation";
@@ -1265,9 +1265,9 @@ function GatheringWorkspace() {
         setActiveGathering(current => current ? { ...current, participants: current.participants.map(person => person.id === currentParticipant.id ? { ...person, avatarUrl } : person) } : current);
       }}
     />
-    <ParticipantInstagramEditor key={`${currentParticipant.id}:${currentParticipant.instagramUsername}`} gatheringId={activeGathering.id} participant={currentParticipant} token={participantSession.responseToken} onSaved={(instagramUsername) => {
-      setActiveGathering(current => current ? { ...current, participants: current.participants.map(person => person.id === currentParticipant.id ? { ...person, instagramUsername } : person) } : current);
-      showNotice("Tu Instagram quedó actualizado.");
+    <SocialProfileEditor key={currentParticipant.id} gatheringId={activeGathering.id} participantId={currentParticipant.id} token={participantSession.responseToken} onSaved={({ showWhatsapp, whatsappPhone, ...handles }) => {
+      setActiveGathering(current => current ? { ...current, participants: current.participants.map(person => person.id === currentParticipant.id ? { ...person, ...handles, whatsappPhone: showWhatsapp ? whatsappPhone : null } : person) } : current);
+      showNotice("Tus redes quedaron actualizadas.");
     }} />
     </>
   ) : null;

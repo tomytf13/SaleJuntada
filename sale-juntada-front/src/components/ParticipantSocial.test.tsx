@@ -3,17 +3,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AttendanceSummary } from "./AttendanceSummary";
-import { ParticipantInstagramEditor } from "./ParticipantInstagramEditor";
+import { SocialProfileEditor } from "./SocialProfileEditor";
 import type { Gathering, Participant } from "../services/gatheringService";
-const mocks = vi.hoisted(() => ({ birthday: vi.fn(), instagram: vi.fn() }));
-vi.mock("../services/gatheringService", () => ({ gatheringService: { updateBirthday: mocks.birthday, updateInstagram: mocks.instagram } }));
+const mocks = vi.hoisted(() => ({ birthday: vi.fn(), get: vi.fn(), save: vi.fn() }));
+vi.mock("../services/gatheringService", () => ({ gatheringService: { updateBirthday: mocks.birthday } }));
+vi.mock("../services/socialService", () => ({ socialService: { get: mocks.get, save: mocks.save } }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 const participant = { id: "p", name: "Sofi", isOrganizer: true, availabilities: [], instagramUsername: "sofi.test", isBirthdayPerson: true } as unknown as Participant;
 const gathering = { id: "g", slug: "cumple", status: "OPEN", participants: [participant, { ...participant, id: "other", name: "Luca", isOrganizer: false }] } as Gathering;
 it("shows several birthday people and group Instagram links", () => {
   render(<MemoryRouter><AttendanceSummary gathering={gathering} viewerId="other" token="token" /></MemoryRouter>);
   expect(screen.getAllByText("¡Festejamos su cumple!")).toHaveLength(2);
-  expect(screen.getAllByRole("link", { name: "@sofi.test" })[0]).toHaveAttribute("href", "https://www.instagram.com/sofi.test/");
+  expect(screen.getByRole("link", { name: "Instagram de Sofi" })).toHaveAttribute("href", "https://www.instagram.com/sofi.test/");
   expect(screen.queryByRole("button", { name: /como cumpleañero/ })).not.toBeInTheDocument();
 });
 it("lets the organizer unmark a birthday person after the server confirms", async () => {
@@ -32,12 +33,49 @@ it("preserves the birthday marker if saving fails", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Sin conexión");
   expect(updated).not.toHaveBeenCalled();
 });
-it("lets a guest remove their Instagram", async () => {
-  mocks.instagram.mockResolvedValue({ id: "p", instagramUsername: null });
-  const saved = vi.fn();
-  render(<ParticipantInstagramEditor gatheringId="g" participant={participant} token="token" onSaved={saved} />);
-  fireEvent.change(screen.getByLabelText("Usuario de Instagram (opcional)"), { target: { value: "" } });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar Instagram" }));
-  await waitFor(() => expect(saved).toHaveBeenCalledWith(null));
-  expect(mocks.instagram).toHaveBeenCalledWith("g", "p", "token", "");
+it("shows one safe link per network, and only for loaded networks", () => {
+  const social = { ...participant, tiktokUsername: "sofi.baila", facebookUsername: "sofi.perez", whatsappPhone: "+5493815551234" };
+  const nobody = { ...participant, id: "other", name: "Luca", instagramUsername: null, facebookUsername: "https://evil.example" };
+  render(<MemoryRouter><AttendanceSummary gathering={{ ...gathering, participants: [social, nobody] }} viewerId="other" token="token" /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "TikTok de Sofi" })).toHaveAttribute("href", "https://www.tiktok.com/@sofi.baila");
+  expect(screen.getByRole("link", { name: "Facebook de Sofi" })).toHaveAttribute("href", "https://www.facebook.com/sofi.perez");
+  expect(screen.getByRole("link", { name: "WhatsApp de Sofi" })).toHaveAttribute("href", "https://wa.me/5493815551234");
+  expect(screen.getByRole("link", { name: "WhatsApp de Sofi" })).toHaveAttribute("rel", "noopener noreferrer");
+  expect(screen.queryByRole("link", { name: /de Luca$/ })).not.toBeInTheDocument();
+});
+
+const stored = { instagramUsername: "sofi.test", tiktokUsername: null, facebookUsername: null, whatsappPhone: null, showWhatsapp: false };
+const renderEditor = (onSaved = vi.fn()) => {
+  render(<SocialProfileEditor gatheringId="g" participantId="p" token="token" onSaved={onSaved} />);
+  return onSaved;
+};
+
+it("keeps WhatsApp off until the person turns it on", async () => {
+  mocks.get.mockResolvedValue(stored);
+  mocks.save.mockImplementation((_g, _p, _t, input) => Promise.resolve({ ...input, instagramUsername: null }));
+  const saved = renderEditor();
+  fireEvent.change(await screen.findByLabelText("Instagram"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("WhatsApp"), { target: { value: "+54 9 381 555 1234" } });
+  expect(screen.getByRole("checkbox", { name: "Mostrar mi WhatsApp al grupo" })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  await waitFor(() => expect(saved).toHaveBeenCalled());
+  expect(mocks.save).toHaveBeenCalledWith("g", "p", "token", { instagramUsername: "", tiktokUsername: "", facebookUsername: "", whatsappPhone: "+5493815551234", showWhatsapp: false });
+});
+
+it("asks for a number before showing WhatsApp", async () => {
+  mocks.get.mockResolvedValue(stored);
+  renderEditor();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Mostrar mi WhatsApp al grupo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Escribí tu número");
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it("never offers an empty form that would erase stored networks", async () => {
+  mocks.get.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(stored);
+  renderEditor();
+  expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar tus redes");
+  expect(screen.queryByRole("button", { name: "Guardar mis redes" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByLabelText("Instagram")).toHaveValue("sofi.test");
 });

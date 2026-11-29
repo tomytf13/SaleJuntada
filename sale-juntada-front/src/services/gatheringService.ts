@@ -129,6 +129,9 @@ export type Gathering = {
 export type Participant = {
   isBirthdayPerson?: boolean;
   instagramUsername?: string | null;
+  tiktokUsername?: string | null;
+  facebookUsername?: string | null;
+  whatsappPhone?: string | null;
   id: string;
   name: string;
   avatarUrl?: string | null;
@@ -377,7 +380,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit, withSession = true): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, withSession = true): Promise<T> {
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort();
   init?.signal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -678,12 +681,6 @@ export const gatheringService = {
     );
   },
 
-  updateInstagram(gatheringId: string, participantId: string, token: string, instagramUsername: string) {
-    return request<{ id: string; instagramUsername: string | null }>(
-      `/gatherings/${gatheringId}/participants/${participantId}/instagram`,
-      { method: "PUT", headers: { "x-participant-token": token }, body: JSON.stringify({ instagramUsername }) },
-    );
-  },
 
   updateBirthday(gatheringId: string, participantId: string, token: string, targetParticipantId: string, isBirthdayPerson: boolean) {
     return request<{ id: string; isBirthdayPerson: boolean }>(

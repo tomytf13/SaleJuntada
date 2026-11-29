@@ -134,6 +134,9 @@ export class UsersService {
         await tx.userPaymentProfile.deleteMany({
           where: { authUserId: identity.id },
         });
+        await tx.userSocialProfile.deleteMany({
+          where: { authUserId: identity.id },
+        });
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

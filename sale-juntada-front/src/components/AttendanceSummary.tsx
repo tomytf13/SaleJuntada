@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { Cake, Instagram } from "lucide-react";
+import { Cake } from "lucide-react";
+import { SocialLinks } from "./SocialLinks";
 import { gatheringService } from "../services/gatheringService";
 import "./AttendanceSummary.css";
 import type { Gathering } from "../services/gatheringService";
@@ -48,7 +49,7 @@ export function AttendanceSummary({
       ) : null}
       {canManage ? <p className="birthday-help"><Cake size={18} aria-hidden="true" />¿Es un cumpleaños? Marcá a quienes festejan. Podés elegir a más de uno.</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
-      <Link className="text-link" to={`/j/${gathering.slug}/mi-parte`}>Editar mi foto e Instagram →</Link>
+      <Link className="text-link" to={`/j/${gathering.slug}/mi-parte`}>Editar mi foto y mis redes →</Link>
       <ul className="attendance-list">
         {gathering.participants.map((participant) => (
           <li key={participant.id} className={participant.isBirthdayPerson ? "birthday-guest" : ""}>
@@ -62,8 +63,8 @@ export function AttendanceSummary({
                 {participant.id === viewerId ? " (vos)" : ""}
               </strong>
               {participant.isBirthdayPerson ? <small className="birthday-badge"><Cake size={15} aria-hidden="true" />¡Festejamos su cumple!</small> : null}
-              {participant.instagramUsername ? <a className="guest-instagram" href={`https://www.instagram.com/${encodeURIComponent(participant.instagramUsername)}/`} target="_blank" rel="noreferrer"><Instagram size={15} aria-hidden="true" />@{participant.instagramUsername}</a> : null}
               {participant.isOrganizer ? <small>Organiza</small> : null}
+              <SocialLinks name={participant.name} person={participant} />
             </span>
             <span className="attendance-answer">
               {gathering.status === "OPEN" ? formatAvailabilitySummary(participant.availabilities) : participant.rsvpStatus

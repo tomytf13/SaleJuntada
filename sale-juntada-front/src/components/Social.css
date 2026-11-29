@@ -1,0 +1,27 @@
+.social-links { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 0 -4px; }
+.social-links a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
+.social-links a:focus-visible { outline: 3px solid #809f32; outline-offset: -1px; }
+
+.social-links .social-icon, .social-editor .social-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 50%; }
+.social-links .social-icon { width: 36px; height: 36px; }
+.social-links .social-icon svg { width: 19px; height: 19px; }
+.social-editor .social-icon { width: 26px; height: 26px; }
+.social-editor .social-icon svg { width: 15px; height: 15px; }
+.social-links .social-icon-instagram, .social-editor .social-icon-instagram { background: linear-gradient(45deg, #e8701a 0%, #dc2743 45%, #bc1888 70%, #7a2fbf 100%); }
+.social-links .social-icon-tiktok, .social-editor .social-icon-tiktok { background: #111; }
+.social-links .social-icon-facebook, .social-editor .social-icon-facebook { background: #1877f2; }
+.social-links .social-icon-whatsapp, .social-editor .social-icon-whatsapp { background: #1da851; }
+
+.social-editor h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+.social-editor p { margin: 0 0 18px; font-size: 14px; color: #52695f; }
+.social-field { margin-bottom: 18px; }
+.social-field label { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font-weight: 600; }
+.social-input { display: flex; align-items: center; border: 1px solid #8a9a8f; border-radius: 12px; background: #fff; padding: 0 14px; }
+.social-input:focus-within { outline: 3px solid #809f32; outline-offset: 2px; }
+.social-input span { color: #52625e; }
+.social-editor .social-input input { flex: 1; min-width: 0; padding: 14px 4px; border: 0; outline: 0; background: transparent; color: #192d28; font: inherit; font-size: 16px; }
+.social-field small { display: block; margin-top: 7px; font-size: 12px; line-height: 1.45; color: #52625e; }
+.social-field-whatsapp { padding-top: 18px; border-top: 1px solid #dde4da; }
+.social-field .social-toggle { min-height: 44px; margin: 8px 0 0; gap: 12px; }
+.social-editor .social-toggle input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: #1f4b42; }
+.social-field small a { color: #1f4b42; font-weight: 700; }

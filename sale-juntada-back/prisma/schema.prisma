@@ -156,6 +156,18 @@ model UserPaymentProfile {
   updatedAt    DateTime @updatedAt
 }
 
+/// Redes sociales de la cuenta. El teléfono sólo llega al grupo cuando
+/// `showWhatsapp` está activo.
+model UserSocialProfile {
+  authUserId        String   @id
+  instagramUsername String?
+  tiktokUsername    String?
+  facebookUsername  String?
+  whatsappPhone     String?
+  showWhatsapp      Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
 model Availability {
   id            String           @id @default(cuid())
   participantId String
