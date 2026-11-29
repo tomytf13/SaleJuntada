@@ -119,3 +119,24 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* El botón global se pensó para el texto "×"; con un icono hay que centrarlo. */
+.bug-sheet .close-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #0b4937;
+  color: #fff7e7;
+}
+.bug-sheet .close-button:focus-visible {
+  outline: 3px solid #b9f54a;
+  outline-offset: 2px;
+}
+.bug-sheet .close-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.bug-sheet h2 {
+  padding-right: 48px;
+}

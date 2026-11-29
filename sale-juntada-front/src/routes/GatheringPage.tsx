@@ -38,6 +38,8 @@ import { AccountDialog } from "../components/AccountDialog";
 
 import { PaymentAliasEditor } from "../components/PaymentAliasEditor";
 import { TransferAlias } from "../components/TransferAlias";
+import { ModuleBackCard } from "../components/ModuleBackCard";
+import { ArrowRightLeft, ReceiptText } from "lucide-react";
 import { sortTransfersForViewer } from "../utils/transferOrder";
 import { PwaStatus } from "../components/PwaStatus";
 import { GatheringManagementDialog } from "../components/GatheringManagementDialog";
@@ -1493,14 +1495,10 @@ function GatheringWorkspace() {
             <GatheringHero gathering={activeGathering} onShare={shareEvent} />
           ) : (
             <header className="module-heading">
-              <div>
-                <Link className="module-back" to={basePath}>
-                  ← {activeGathering.title}
-                </Link>
-                <h1 ref={moduleHeadingRef} tabIndex={-1}>
-                  {moduleTitle ?? "Servicio no encontrado"}
-                </h1>
-              </div>
+              <ModuleBackCard to={basePath} title={activeGathering.title} />
+              <h1 ref={moduleHeadingRef} tabIndex={-1}>
+                {moduleTitle ?? "Servicio no encontrado"}
+              </h1>
               {view !== "servicios" ? (
                 <Link className="module-switch" to={`${basePath}/servicios`}>
                   Ver servicios
@@ -1981,9 +1979,11 @@ function GatheringWorkspace() {
                 >
                   <nav className="accounts-tabs" aria-label="Vistas de cuentas">
                     <NavLink end to={`${basePath}/cuentas`}>
+                      <ReceiptText size={19} aria-hidden="true" />
                       Gastos
                     </NavLink>
                     <NavLink to={`${basePath}/cuentas/transferencias`}>
+                      <ArrowRightLeft size={19} aria-hidden="true" />
                       Transferencias
                     </NavLink>
                   </nav>
