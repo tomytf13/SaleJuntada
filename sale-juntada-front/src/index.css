@@ -1190,6 +1190,44 @@ button {
   font-weight: 900;
 }
 
+/* Salida para quien organiza cuando alguien no puede confirmar. */
+.expense-closing {
+  flex-wrap: wrap;
+}
+
+.force-transfers {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed #b99a45;
+}
+
+.expense-closing .force-transfers button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdfa;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.expense-closing .force-transfers button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.force-transfers small {
+  color: #5b4a1c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .ready-confirmation {
   flex: 0 0 auto;
   padding: 8px 10px;

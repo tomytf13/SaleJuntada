@@ -975,6 +975,17 @@ export const gatheringService = {
     );
   },
 
+  enableTransfers(
+    gatheringId: string,
+    participantId: string,
+    participantToken: string,
+  ) {
+    return request<{ confirmedFor: number }>(
+      `/gatherings/${gatheringId}/participants/${participantId}/expenses/ready-all`,
+      { method: "POST", headers: { "x-participant-token": participantToken } },
+    );
+  },
+
   confirmTransfer(
     gatheringId: string,
     participantId: string,

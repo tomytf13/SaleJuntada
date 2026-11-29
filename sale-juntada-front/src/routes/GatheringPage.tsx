@@ -44,6 +44,7 @@ import { sortTransfersForViewer } from "../utils/transferOrder";
 import { PwaStatus } from "../components/PwaStatus";
 import { GatheringManagementDialog } from "../components/GatheringManagementDialog";
 import { ParticipantAvatar } from "../components/ParticipantAvatar";
+import { EnableTransfers } from "../components/EnableTransfers";
 import { SparkIcon } from "../components/SparkIcon";
 import {
   CreateGatheringDialog,
@@ -1063,6 +1064,34 @@ function GatheringWorkspace() {
         error instanceof Error
           ? error.message
           : "No pudimos confirmar tus gastos.",
+      );
+    } finally {
+      setIsMarkingExpensesReady(false);
+    }
+  };
+
+  const enableTransfers = async () => {
+    if (!activeGathering || !participantSession) return;
+    setIsMarkingExpensesReady(true);
+    setApiError("");
+    try {
+      await gatheringService.enableTransfers(
+        activeGathering.id,
+        participantSession.participantId,
+        participantSession.responseToken,
+      );
+      setExpenseSettlement(
+        await gatheringService.getExpenseSettlement(
+          activeGathering.id,
+          participantSession.responseToken,
+        ),
+      );
+      showNotice("Transferencias habilitadas.");
+    } catch (error) {
+      setApiError(
+        error instanceof Error
+          ? error.message
+          : "No pudimos habilitar las transferencias.",
       );
     } finally {
       setIsMarkingExpensesReady(false);
@@ -2106,6 +2135,13 @@ function GatheringWorkspace() {
                             : expenseSettlement.expenses.length ? "Ya cargué todos mis gastos" : "No tengo gastos para cargar"}
                         </button>
                       )}
+                      {currentParticipant?.isOrganizer ? (
+                        <EnableTransfers
+                          settlement={expenseSettlement}
+                          isBusy={isMarkingExpensesReady}
+                          onEnable={() => void enableTransfers()}
+                        />
+                      ) : null}
                     </div>
                   )}
 

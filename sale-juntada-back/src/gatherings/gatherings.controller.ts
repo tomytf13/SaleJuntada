@@ -658,6 +658,21 @@ export class GatheringsController {
     return participant;
   }
 
+  @Post(":gatheringId/participants/:participantId/expenses/ready-all")
+  async enableTransfers(
+    @Param("gatheringId") gatheringId: string,
+    @Param("participantId") participantId: string,
+    @Headers("x-participant-token") participantToken: string | undefined,
+  ) {
+    const result = await this.gatheringsService.enableTransfers(
+      gatheringId,
+      participantId,
+      participantToken,
+    );
+    this.gatheringsGateway.expensesChanged(gatheringId, result.organizerName);
+    return { confirmedFor: result.confirmedFor };
+  }
+
   @Post(":gatheringId/participants/:participantId/transfers/confirm")
   async confirmTransfer(
     @Param("gatheringId") gatheringId: string,
