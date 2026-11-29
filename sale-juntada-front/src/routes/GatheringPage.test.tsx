@@ -397,7 +397,7 @@ describe("servicios con pantallas propias", () => {
     await userEvent.type(await screen.findByLabelText("Agregar una necesidad"), "Un parlante grande");
     const connections = live.connections.mock.calls.length;
     const disconnects = live.disconnect.mock.calls.length;
-    await userEvent.click(screen.getByRole("link", { name: "← Asado de hoy" }));
+    await userEvent.click(screen.getByRole("link", { name: /Asado de hoy\s*Volver al inicio de la juntada/ }));
     expect(screen.queryByLabelText("Agregar una necesidad")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("link", { name: /Pendientes y útiles 0 sin responsable/ }));
     expect(screen.getByLabelText("Agregar una necesidad")).toHaveValue("Un parlante grande");
@@ -413,7 +413,7 @@ describe("servicios con pantallas propias", () => {
     await screen.findByLabelText("Agregar una necesidad");
     current = { ...privateGathering, participants: privateGathering.participants.map(p => ({ ...p, rsvpStatus: "GOING" })) };
     await act(async () => { live.handlers.get("rsvp:changed")?.(); });
-    await userEvent.click(screen.getByRole("link", { name: "← Asado de hoy" }));
+    await userEvent.click(screen.getByRole("link", { name: /Asado de hoy\s*Volver al inicio de la juntada/ }));
     expect(await screen.findByRole("link", { name: "Invitados 2 van · 0 sin responder" })).toBeVisible();
   });
 
@@ -423,7 +423,7 @@ describe("servicios con pantallas propias", () => {
     renderGatheringPage("asado-hoy", "alimentacion");
     await userEvent.click(await screen.findByRole("checkbox", { name: /Vegetariano/ }));
     await userEvent.click(screen.getByRole("radio", { name: /Me ocupo yo/ }));
-    await userEvent.click(screen.getByRole("link", { name: "← Asado de hoy" }));
+    await userEvent.click(screen.getByRole("link", { name: /Asado de hoy\s*Volver al inicio de la juntada/ }));
     await userEvent.click(screen.getByRole("link", { name: /Alimentación 0 personas/ }));
     expect(screen.getByRole("checkbox", { name: /Vegetariano/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Me ocupo yo/ })).toHaveAttribute("aria-checked", "true");

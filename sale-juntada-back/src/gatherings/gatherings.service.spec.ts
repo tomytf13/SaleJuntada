@@ -1337,3 +1337,63 @@ describe("vincular accesos antiguos a una cuenta", () => {
     expect(prisma.participant.updateMany).not.toHaveBeenCalled();
   });
 });
+
+describe("GatheringsService: habilitar transferencias sin todas las confirmaciones", () => {
+  function setup({
+    isOrganizer = true,
+    shares = { host: 1, pending: 2, ready: 1, outside: 0 } as Record<string, number> | null,
+    expenses = 1,
+    status = "CONFIRMED",
+  } = {}) {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ status, disabledServices: [] }]),
+      gathering: {
+        findUniqueOrThrow: jest.fn().mockResolvedValue({
+          expenseShares: shares,
+          participants: [
+            { id: "host", expensesReadyAt: new Date() },
+            { id: "pending", expensesReadyAt: null },
+            { id: "ready", expensesReadyAt: new Date() },
+            { id: "outside", expensesReadyAt: null },
+          ],
+          _count: { expenses },
+        }),
+      },
+      participant: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const prisma = {
+      participant: {
+        findFirst: jest.fn().mockResolvedValue({ id: "host", name: "Ana", isOrganizer, responseToken: "token" }),
+      },
+      $transaction: jest.fn((write) => write(tx)),
+    } as unknown as PrismaService;
+    const run = () => buildService(prisma).enableTransfers("gathering", "host", "token");
+    return { tx, run };
+  }
+
+  it("marca únicamente a quienes tienen partes y no habían confirmado", async () => {
+    const { tx, run } = setup();
+
+    await expect(run()).resolves.toEqual({ organizerName: "Ana", confirmedFor: 1 });
+    expect(tx.participant.updateMany).toHaveBeenCalledWith({
+      where: { gatheringId: "gathering", id: { in: ["pending"] } },
+      data: { expensesReadyAt: expect.any(Date) },
+    });
+  });
+
+  it("funciona con la juntada cerrada, porque las cuentas siguen abiertas", async () => {
+    await expect(setup({ status: "CLOSED" }).run()).resolves.toMatchObject({ confirmedFor: 1 });
+  });
+
+  it.each([
+    ["quien no organiza", { isOrganizer: false }, /Sólo quien organiza/],
+    ["sin partes guardadas", { shares: null }, /Primero confirmá las partes/],
+    ["sin gastos", { expenses: 0 }, /no hay gastos/],
+    ["con la juntada cancelada", { status: "CANCELLED" }, /cancelada/],
+  ])("rechaza %s y no modifica nada", async (_, options, message) => {
+    const { tx, run } = setup(options);
+
+    await expect(run()).rejects.toThrow(message);
+    expect(tx.participant.updateMany).not.toHaveBeenCalled();
+  });
+});

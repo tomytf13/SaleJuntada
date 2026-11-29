@@ -2257,6 +2257,57 @@ export class GatheringsService {
     );
   }
 
+  /**
+   * Quien organiza da por cerrada la carga de quienes no pudieron confirmar,
+   * para no dejar trabadas las transferencias de todo el grupo. Marca sólo a
+   * los pendientes: un gasto posterior reabre las cuentas como siempre.
+   */
+  async enableTransfers(
+    gatheringId: string,
+    participantId: string,
+    participantToken: string | undefined,
+  ) {
+    const organizer = await this.participantAuth.requireOrganizer(
+      gatheringId,
+      participantId,
+      participantToken,
+      { forbidden: "Sólo quien organiza puede habilitar las transferencias" },
+    );
+
+    return withActiveGatheringService(
+      this.prisma,
+      gatheringId,
+      "cuentas",
+      async (transaction) => {
+        const group = await transaction.gathering.findUniqueOrThrow({
+          where: { id: gatheringId },
+          select: {
+            expenseShares: true,
+            participants: { select: { id: true, expensesReadyAt: true } },
+            _count: { select: { expenses: true } },
+          },
+        });
+        const shares = group.expenseShares as Record<string, number> | null;
+        if (!shares)
+          throw new BadRequestException(
+            "Primero confirmá las partes del reparto.",
+          );
+        if (!group._count.expenses)
+          throw new BadRequestException("Todavía no hay gastos cargados.");
+        const pending = group.participants
+          .filter((p) => shares[p.id] > 0 && p.expensesReadyAt === null)
+          .map((p) => p.id);
+        if (pending.length) {
+          await transaction.participant.updateMany({
+            where: { gatheringId, id: { in: pending } },
+            data: { expensesReadyAt: new Date() },
+          });
+        }
+        return { organizerName: organizer.name, confirmedFor: pending.length };
+      },
+    );
+  }
+
   async confirmTransfer(
     gatheringId: string,
     participantId: string,

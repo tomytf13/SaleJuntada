@@ -1190,6 +1190,44 @@ button {
   font-weight: 900;
 }
 
+/* Salida para quien organiza cuando alguien no puede confirmar. */
+.expense-closing {
+  flex-wrap: wrap;
+}
+
+.force-transfers {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed #b99a45;
+}
+
+.expense-closing .force-transfers button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdfa;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.expense-closing .force-transfers button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.force-transfers small {
+  color: #5b4a1c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .ready-confirmation {
   flex: 0 0 auto;
   padding: 8px 10px;
@@ -5050,10 +5088,16 @@ footer > span {
 .gathering-shell .dietary-planner { margin: 0; }
 .gathering-shell .dietary-form { border: 0; margin: 0; min-width: 0; }
 .gathering-shell .dietary-form:disabled { opacity: .65; }
-.module-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 0 0 24px; }
-.module-heading h1 { margin: 12px 0 0; font: 700 clamp(28px, 4vw, 38px)/1.2 Georgia, serif; letter-spacing: -.6px; }
+.module-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 18px; margin: 0 0 24px; }
+.module-heading h1 { min-width: 0; margin: 0; font: 700 clamp(28px, 4vw, 38px)/1.2 Georgia, serif; letter-spacing: -.6px; }
 .module-heading h2, .gathering-personal h2 { margin: 8px 0 0; font: 700 26px/1.2 Georgia, serif; letter-spacing: -.5px; }
-.module-back { color: var(--ink-soft); font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+/* Volver al inicio de la juntada: mini tarjeta a todo el ancho. */
+.module-back { flex: 1 0 100%; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: linear-gradient(125deg, #183e36, #2d5147); color: #fffdfa; text-decoration: none; }
+.module-back > svg { flex-shrink: 0; }
+.module-back-cover { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: #fff7e7; color: #0b4937; }
+.module-back-text { min-width: 0; display: grid; gap: 2px; }
+.module-back-text strong { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.module-back-text small { color: #dbe8df; font-size: 12px; }
 .module-switch { color: var(--green); font-size: 13px; white-space: nowrap; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); text-decoration: none; }
 .gathering-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .gathering-service-card { display: block; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); color: var(--ink); text-decoration: none; transition: border-color .15s; }
@@ -5072,8 +5116,10 @@ footer > span {
 .personal-actions > a { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 16px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-decoration: none; min-height: 56px; }
 .personal-actions small { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
 .personal-actions p { color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
-.accounts-tabs { display: flex; gap: 8px; margin-top: 22px; }
-.accounts-tabs a { min-height: 44px; padding: 12px 20px; border-radius: 12px; color: var(--green); background: var(--paper); border: 1px solid var(--line); text-decoration: none; }
+/* Solapas de Cuentas: píldora con icono. */
+.accounts-tabs { display: flex; gap: 4px; margin-top: 22px; }
+.accounts-tabs a { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; border-radius: 12px; color: var(--green); font-size: 14px; font-weight: 700; text-decoration: none; }
+.accounts-tabs a svg { flex-shrink: 0; }
 .accounts-tabs a.active { background: var(--green); color: var(--paper); }
 .module-related-link { display: inline-flex; align-items: center; min-height: 48px; margin-top: 16px; color: var(--green); font-weight: 700; font-size: 14px; }
 .gathering-app a:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
@@ -5107,7 +5153,6 @@ footer > span {
   .module-heading { gap: 8px; margin-bottom: 20px; }
   .module-heading h1 { font-size: 28px; }
   .module-heading h2 { font-size: 24px; }
-  .module-back { font-size: 12px; }
   .module-switch { font-size: 12px; padding: 11px 9px; }
   .gathering-shell .workspace { padding: 16px; }
   .gathering-shell .responsibility-grid { grid-template-columns: minmax(0, 1fr); }
@@ -5120,7 +5165,7 @@ footer > span {
 .gathering-shell .gathering-date-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .gathering-shell .gathering-hero a:focus-visible { outline-color: var(--lime); }
 .gathering-shell .dietary-options label:focus-within { outline: 3px solid var(--green); outline-offset: 3px; }
-.gathering-shell .accounts-content > .accounts-tabs { margin: 0 0 24px; }
+.gathering-shell .accounts-content > .accounts-tabs { margin: 16px 0 24px; }
 
 /* Configuración compartida de servicios. */
 .gathering-module-content { margin: 0; padding: 0; border: 0; min-width: 0; }

@@ -284,9 +284,6 @@ button:disabled {
 .module-heading h1 {
   letter-spacing: -1px;
 }
-.module-back {
-  color: #65766e;
-}
 .module-switch {
   box-shadow: 0 2px 5px #182b2804;
   min-height: 44px;
@@ -310,8 +307,8 @@ button:disabled {
   padding: 5px;
   background: #ecefe7;
   border-radius: 16px;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
+  max-width: 440px;
 }
 .accounts-tabs a {
   border: 0;
