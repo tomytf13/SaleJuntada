@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AttendanceSummary } from "./AttendanceSummary";
 import { SocialProfileEditor } from "./SocialProfileEditor";
 import type { Gathering, Participant } from "../services/gatheringService";
+import { socialLinks } from "../utils/socialLinks";
 const mocks = vi.hoisted(() => ({ birthday: vi.fn(), get: vi.fn(), save: vi.fn() }));
 vi.mock("../services/gatheringService", () => ({ gatheringService: { updateBirthday: mocks.birthday } }));
 vi.mock("../services/socialService", () => ({ socialService: { get: mocks.get, save: mocks.save } }));
@@ -105,4 +106,41 @@ it("never offers an empty form that would erase stored networks", async () => {
   expect(screen.queryByRole("button", { name: "Guardar mis redes" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByLabelText("Instagram")).toHaveValue("sofi.test");
+});
+
+it("turns a pasted profile link into the username before saving", async () => {
+  mocks.get.mockResolvedValue(stored);
+  mocks.save.mockResolvedValue(stored);
+  renderEditor();
+  const instagram = await screen.findByLabelText("Instagram");
+  fireEvent.paste(instagram, { clipboardData: { getData: () => "https://www.instagram.com/mate.amargo/?igsh=abc" } });
+  expect(instagram).toHaveValue("mate.amargo");
+  const tiktok = screen.getByLabelText("TikTok");
+  fireEvent.change(tiktok, { target: { value: "https://www.tiktok.com/@mate.baila?lang=es" } });
+  fireEvent.blur(tiktok);
+  expect(tiktok).toHaveValue("mate.baila");
+  fireEvent.change(screen.getByLabelText("Facebook"), { target: { value: "https://www.facebook.com/profile.php?id=100012345678901" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
+  expect(mocks.save.mock.calls[0][3]).toMatchObject({ instagramUsername: "mate.amargo", tiktokUsername: "mate.baila", facebookUsername: "100012345678901" });
+});
+
+it("explains a link that is not a profile and does not save it", async () => {
+  mocks.get.mockResolvedValue(stored);
+  renderEditor();
+  const instagram = await screen.findByLabelText("Instagram");
+  fireEvent.change(instagram, { target: { value: "https://www.instagram.com/p/C1abc/" } });
+  fireEvent.blur(instagram);
+  expect(screen.getByRole("alert")).toHaveTextContent("no es el de un perfil");
+  expect(instagram).toHaveValue("https://www.instagram.com/p/C1abc/");
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  expect(mocks.save).not.toHaveBeenCalled();
+  fireEvent.change(instagram, { target: { value: "@mate.amargo" } });
+  fireEvent.blur(instagram);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(instagram).toHaveValue("mate.amargo");
+});
+
+it("links a numeric Facebook profile to its profile page", () => {
+  expect(socialLinks({ facebookUsername: "100012345678901" })[0].href).toBe("https://www.facebook.com/profile.php?id=100012345678901");
 });

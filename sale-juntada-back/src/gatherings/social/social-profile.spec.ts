@@ -34,6 +34,20 @@ describe("SocialLinksDto", () => {
   });
 
   it.each([
+    ["instagramUsername", "https://www.instagram.com/Sofi.Test/?igsh=abc123", "sofi.test"],
+    ["instagramUsername", "instagram.com/sofi", "sofi"],
+    ["tiktokUsername", "https://www.tiktok.com/@Sofi_Baila?lang=es", "sofi_baila"],
+    ["tiktokUsername", "tiktok.com/@sofi", "sofi"],
+    ["facebookUsername", "https://m.facebook.com/Sofi.Perez/", "sofi.perez"],
+    ["facebookUsername", "fb.com/sofi.perez", "sofi.perez"],
+    ["facebookUsername", "https://www.facebook.com/profile.php?id=100012345678901&mibextid=x", "100012345678901"],
+  ])("en %s guarda sólo el usuario de %s", async (field, input, expected) => {
+    const dto = parse({ [field]: input });
+    expect(dto[field as "instagramUsername"]).toBe(expected);
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
     ["+54 381 555-1234", "+5493815551234"],
     ["+54 9 381 555 1234", "+5493815551234"],
     ["+1 (415) 555-2671", "+14155552671"],
@@ -50,8 +64,17 @@ describe("SocialLinksDto", () => {
   });
 
   it.each([
-    { instagramUsername: "https://instagram.com/sofi" },
-    { tiktokUsername: "tiktok.com/@sofi" },
+    { instagramUsername: "https://evil.example/sofi" },
+    { instagramUsername: "https://instagram.com.evil.example/sofi" },
+    { instagramUsername: "https://instagram.com@evil.example/sofi" },
+    { instagramUsername: "javascript:alert(1)" },
+    { instagramUsername: "https://www.instagram.com/p/C1abc/" },
+    { instagramUsername: "https://www.instagram.com/reel/" },
+    { instagramUsername: "https://tiktok.com/@sofi" },
+    { tiktokUsername: "https://www.tiktok.com/@sofi/video/123456" },
+    { tiktokUsername: "https://vm.tiktok.com/ZMabc123/" },
+    { facebookUsername: "https://www.facebook.com/share/1AbCdEf/" },
+    { facebookUsername: "https://www.facebook.com/profile.php?id=abc" },
     { tiktokUsername: "sofi." },
     { facebookUsername: "https://evil.example" },
     { facebookUsername: "sharer.php" },

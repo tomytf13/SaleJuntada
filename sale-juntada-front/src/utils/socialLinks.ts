@@ -29,7 +29,11 @@ const networks = [
     label: "Facebook",
     field: "facebookUsername",
     valid: handle,
-    href: (value: string) => `https://www.facebook.com/${encodeURIComponent(value)}`,
+    // Sólo números es el identificador de un perfil sin nombre de usuario.
+    href: (value: string) =>
+      /^\d+$/.test(value)
+        ? `https://www.facebook.com/profile.php?id=${value}`
+        : `https://www.facebook.com/${encodeURIComponent(value)}`,
   },
   {
     network: "whatsapp",
