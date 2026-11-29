@@ -1534,70 +1534,6 @@ button {
   line-height: 1.4;
 }
 
-.transfer-row {
-  margin-top: 11px;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.055);
-  display: grid;
-  grid-template-columns: 36px 1fr auto 20px 36px;
-  align-items: center;
-  gap: 9px;
-}
-
-.transfer-row.settled {
-  border-color: rgba(217, 242, 71, 0.38);
-  background: rgba(217, 242, 71, 0.08);
-}
-
-.transfer-row .person-avatar {
-  width: 36px;
-  height: 36px;
-}
-
-.transfer-row > div {
-  display: grid;
-  gap: 2px;
-}
-
-.transfer-row > div strong,
-.transfer-row > b {
-  font-size: 11px;
-}
-
-.transfer-row small {
-  color: #9eada8;
-  font-size: 9px;
-}
-
-.transfer-row .transfer-alias {
-  width: fit-content;
-  margin-top: 4px;
-  padding: 5px 7px;
-  border: 1px solid rgba(104, 196, 255, 0.35);
-  border-radius: 7px;
-  background: rgba(104, 196, 255, 0.1);
-  color: #bde7ff;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.transfer-row .transfer-alias:hover,
-.transfer-row .transfer-alias:focus-visible {
-  border-color: #68c4ff;
-  background: rgba(104, 196, 255, 0.18);
-}
-
-.transfer-row .transfer-alias-missing {
-  margin-top: 3px;
-  color: #ffcf7b;
-}
-
 .pwa-status {
   position: fixed;
   right: 18px;
@@ -1650,30 +1586,6 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: transparent;
   color: #d9e2df;
-}
-
-.transfer-arrow {
-  color: var(--lime);
-  text-align: center;
-}
-
-.transfer-state {
-  grid-column: 1 / -1;
-  padding-top: 9px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.transfer-state button {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--lime);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 9px;
-  font-weight: 900;
 }
 
 .settled-badge,
@@ -2971,15 +2883,6 @@ footer > span {
 
   .expense-form .primary-button {
     grid-column: auto;
-  }
-
-  .transfer-row {
-    grid-template-columns: 34px 1fr auto;
-  }
-
-  .transfer-row .transfer-arrow,
-  .transfer-row > .person-avatar:last-child {
-    display: none;
   }
 
   .steps-section {
@@ -5251,17 +5154,169 @@ footer > span {
   .service-switch, .service-fixed { min-width: 62px; }
 }
 
-.transfer-recipient {
+/* Tarjeta de transferencia: quién paga y cuánto, alias a todo el ancho, acción. */
+.transfer-row {
+  margin-top: 12px;
+  padding: 14px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.055);
 }
-.transfer-row .transfer-recipient button {
+
+.transfer-row.is-mine {
+  border-color: var(--lime);
+  background: rgba(217, 242, 71, 0.07);
+}
+
+.transfer-row.settled {
+  border-color: rgba(217, 242, 71, 0.38);
+  background: rgba(217, 242, 71, 0.08);
+}
+
+.transfer-tag {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.transfer-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.transfer-head .person-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.transfer-parties {
+  flex: 1 1 130px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.transfer-parties > strong {
+  font-size: 15px;
+}
+
+.transfer-parties small {
+  color: #b9c6c1;
+  font-size: 13px;
+}
+
+.transfer-parties small strong {
+  color: #fff;
+}
+
+.transfer-amount {
+  margin-left: auto;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.transfer-alias,
+.transfer-alias-missing {
+  width: 100%;
+  min-height: 56px;
   margin: 0;
-  min-height: 32px;
-  color: #0b4937;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.transfer-alias {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #fff7e7;
   background: #fff7e7;
+  color: #0b4937;
+  text-align: left;
+  cursor: pointer;
+}
+
+.transfer-alias:hover,
+.transfer-alias:focus-visible {
+  border-color: var(--lime);
+  background: #fff;
+}
+
+.transfer-alias:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.transfer-alias-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.transfer-alias-label {
+  color: #52625e;
+  font-size: 11px;
+}
+
+.transfer-alias-value {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.transfer-alias-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #0b4937;
+  color: #fff7e7;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.transfer-alias-missing {
+  display: flex;
+  align-items: center;
+  border: 1px dashed rgba(255, 207, 123, 0.5);
+  color: #ffcf7b;
+  font-size: 13px;
+}
+
+.transfer-state {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.transfer-state .pending-transfer {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.transfer-state button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lime);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 900;
 }
 
 .legal-document { max-width: 70ch; margin: 0 auto; padding: 2rem 1.25rem 4rem; line-height: 1.6; overflow-wrap: anywhere; }
