@@ -9,8 +9,9 @@ const handle = ({ value }: { value: unknown }) =>
     : value;
 
 /**
- * wa.me necesita el número internacional sin separadores. Los celulares
- * argentinos llevan un 9 después del 54 y casi nadie lo escribe.
+ * Número de cualquier país: wa.me lo necesita internacional y sin separadores.
+ * La única regla propia de un país es para +54, porque los celulares
+ * argentinos llevan un 9 después y casi nadie lo escribe.
  */
 const phone = ({ value }: { value: unknown }) =>
   typeof value === "string"
@@ -45,7 +46,7 @@ export class SocialLinksDto {
 
   @Transform(phone)
   @IsString()
-  @Matches(/^(?:\+[1-9]\d{7,14})?$/, {
+  @Matches(/^(?:\+[1-9]\d{6,14})?$/, {
     message: "En WhatsApp ingresá el número con código de país y de área",
   })
   whatsappPhone: string;

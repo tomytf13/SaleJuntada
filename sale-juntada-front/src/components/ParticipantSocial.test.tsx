@@ -62,6 +62,33 @@ it("keeps WhatsApp off until the person turns it on", async () => {
   expect(mocks.save).toHaveBeenCalledWith("g", "p", "token", { instagramUsername: "", tiktokUsername: "", facebookUsername: "", whatsappPhone: "+5493815551234", showWhatsapp: false });
 });
 
+it("uses the chosen country, without assuming one", async () => {
+  mocks.get.mockResolvedValue(stored);
+  mocks.save.mockImplementation((_g, _p, _t, input) => Promise.resolve(input));
+  renderEditor();
+  const country = await screen.findByRole("combobox", { name: "País de tu WhatsApp" });
+  expect(country).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("WhatsApp"), { target: { value: "612 345 678" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Elegí el país");
+  expect(mocks.save).not.toHaveBeenCalled();
+  fireEvent.change(country, { target: { value: "ES" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis redes" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
+  expect(mocks.save.mock.calls[0][3].whatsappPhone).toBe("+34612345678");
+  expect(country).toHaveValue("ES");
+});
+
+it("shows a saved number's country and applies a newly chosen one", async () => {
+  mocks.get.mockResolvedValue({ ...stored, whatsappPhone: "+34612345678" });
+  renderEditor();
+  const country = await screen.findByRole("combobox", { name: "País de tu WhatsApp" });
+  expect(country).toHaveValue("ES");
+  fireEvent.change(country, { target: { value: "FR" } });
+  expect(country).toHaveValue("FR");
+  expect(screen.getByLabelText("WhatsApp")).toHaveValue("612345678");
+});
+
 it("asks for a number before showing WhatsApp", async () => {
   mocks.get.mockResolvedValue(stored);
   renderEditor();

@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import "./ParticipantProfileEditor.css";
 import "./Social.css";
 import { socialService, type SocialProfile, type SocialProfileInput } from "../services/socialService";
-import { normalizeWhatsappPhone } from "../utils/phone";
+import { normalizeWhatsappPhone, phoneCountries, readInternationalPhone } from "../utils/phone";
 import { socialLinks, type SocialNetwork } from "../utils/socialLinks";
 import { SocialIcon } from "./SocialIcon";
 
@@ -29,6 +29,7 @@ export function SocialProfileEditor({ gatheringId, participantId, token, onSaved
   const [saved, setSaved] = useState<SocialProfileInput | null>(null);
   const [form, setForm] = useState<SocialProfileInput | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -71,6 +72,14 @@ export function SocialProfileEditor({ gatheringId, participantId, token, onSaved
   };
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
   const [testLink] = socialLinks({ whatsappPhone: saved.whatsappPhone });
+  // Un número que empieza con + manda sobre el selector.
+  const typed = readInternationalPhone(form.whatsappPhone);
+  const shownCountry = typed?.country ?? country;
+  // Al elegir otro país se quita el prefijo anterior para que valga el nuevo.
+  const chooseCountry = (next: string) => {
+    setCountry(next);
+    change(typed ? { whatsappPhone: typed.nationalNumber } : {});
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +88,7 @@ export function SocialProfileEditor({ gatheringId, participantId, token, onSaved
     setDone(false);
     let whatsappPhone: string;
     try {
-      whatsappPhone = normalizeWhatsappPhone(form.whatsappPhone);
+      whatsappPhone = normalizeWhatsappPhone(form.whatsappPhone, country);
       if (form.showWhatsapp && !whatsappPhone) throw new Error("Escribí tu número para mostrar tu WhatsApp.");
     } catch (caught) {
       setError((caught as Error).message);
@@ -115,12 +124,18 @@ export function SocialProfileEditor({ gatheringId, participantId, token, onSaved
       ))}
       <div className="social-field social-field-whatsapp">
         <label htmlFor={`${id}-whatsapp`}><SocialIcon network="whatsapp" />WhatsApp</label>
+        <select className="social-country" aria-label="País de tu WhatsApp" value={shownCountry} disabled={busy} onChange={(event) => chooseCountry(event.target.value)}>
+          <option value="">Elegí tu país</option>
+          {phoneCountries.map((item) => (
+            <option key={item.country} value={item.country}>{item.flag} {item.name} ({item.prefix})</option>
+          ))}
+        </select>
         <div className="social-input">
-          <input id={`${id}-whatsapp`} type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappPhone} maxLength={32} placeholder="+54 9, área y número" disabled={busy} aria-describedby={`${id}-whatsapp-help`} onChange={(event) => change(event.target.value.trim() ? { whatsappPhone: event.target.value } : { whatsappPhone: event.target.value, showWhatsapp: false })} />
+          <input id={`${id}-whatsapp`} type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappPhone} maxLength={32} placeholder="Código de área y número" disabled={busy} aria-describedby={`${id}-whatsapp-help`} onChange={(event) => change(event.target.value.trim() ? { whatsappPhone: event.target.value } : { whatsappPhone: event.target.value, showWhatsapp: false })} />
         </div>
         <label className="social-toggle"><input type="checkbox" checked={form.showWhatsapp} disabled={busy} onChange={(event) => change({ showWhatsapp: event.target.checked })} />Mostrar mi WhatsApp al grupo</label>
         <small id={`${id}-whatsapp-help`}>
-          Quienes lo vean van a poder conocer tu número y escribirte. Sólo se muestra si activás esta opción.
+          Elegí tu país, o pegá el número completo empezando con +. Quienes lo vean van a poder conocer tu número y escribirte. Sólo se muestra si activás esta opción.
           {testLink && !dirty ? <> <a href={testLink.href} target="_blank" rel="noopener noreferrer">Probar mi enlace de WhatsApp</a></> : null}
         </small>
       </div>

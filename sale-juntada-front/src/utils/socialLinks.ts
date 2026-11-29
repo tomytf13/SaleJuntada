@@ -35,7 +35,7 @@ const networks = [
     network: "whatsapp",
     label: "WhatsApp",
     field: "whatsappPhone",
-    valid: /^\+\d{8,15}$/,
+    valid: /^\+[1-9]\d{6,14}$/,
     href: (value: string) => `https://wa.me/${value.slice(1)}`,
   },
 ] as const;
