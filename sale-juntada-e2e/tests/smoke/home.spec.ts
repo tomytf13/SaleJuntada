@@ -742,7 +742,7 @@ test("sin sesión no se puede aceptar una invitación ni crear una juntada", asy
   await expect(page.getByRole("heading", {name:"¿Cuándo podés?"})).toBeVisible();
   await expect(page.getByLabel("Tu nombre", {exact:true})).toHaveCount(0);
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
-  await page.getByRole("button", {name:"Ingresar para elegir horarios"}).click();
+  await page.getByRole("button", {name:"Aceptar invitación"}).click();
   await expect(page.getByRole("button", {name:/Google/})).toBeVisible();
   await page.goto("/");
   await page.getByRole("button", {name:/Crear una juntada/}).click();
