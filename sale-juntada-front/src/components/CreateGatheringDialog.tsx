@@ -1,6 +1,6 @@
 import { FootballCrests } from "./FootballCrests";
 import { AccountDialog } from "./AccountDialog";
-import { FormEvent, Suspense, lazy, useMemo, useState } from "react";
+import { FormEvent, Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   gatheringService,
@@ -103,6 +103,22 @@ export function CreateGatheringDialog({
     authAvatarUrl ?? "emoji:🦆",
   );
   const [isPreparingAvatar, setIsPreparingAvatar] = useState(false);
+  // La foto que la cuenta guardó "para todas mis juntadas" viene preelegida,
+  // salvo que la persona ya haya elegido otra cosa en este formulario.
+  useEffect(() => {
+    if (!accessToken) return;
+    let cancelled = false;
+    const initial = authAvatarUrl ?? "emoji:🦆";
+    void (async () => {
+      const { avatarUrl } = await gatheringService.getMyAvatar(accessToken);
+      if (!cancelled && avatarUrl) {
+        setSelectedAvatar((current) => (current === initial ? avatarUrl : current));
+      }
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, authAvatarUrl]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
 

@@ -689,11 +689,17 @@ export const gatheringService = {
     );
   },
 
-  updateAvatar(gatheringId: string, participantId: string, token: string, avatarUrl: string) {
+  updateAvatar(gatheringId: string, participantId: string, token: string, avatarUrl: string, applyToAll = false) {
     return request<Pick<Participant, "id" | "name" | "avatarUrl">>(
       `/gatherings/${gatheringId}/participants/${participantId}/avatar`,
-      { method: "PUT", headers: { "x-participant-token": token }, body: JSON.stringify({ avatarUrl }) },
+      { method: "PUT", headers: { "x-participant-token": token }, body: JSON.stringify({ avatarUrl, applyToAll }) },
     );
+  },
+
+  getMyAvatar(accessToken: string) {
+    return request<{ avatarUrl: string | null }>("/users/me/avatar", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
   },
 
   updateDietaryProfile(

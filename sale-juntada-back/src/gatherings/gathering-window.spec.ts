@@ -15,6 +15,7 @@ function buildPrisma() {
       callback(prisma),
     ),
     userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+    userAvatar: { findUnique: jest.fn().mockResolvedValue(null) },
     gathering: {
       create: jest.fn((args: unknown) => {
         created.push(args);
