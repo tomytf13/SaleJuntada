@@ -844,7 +844,11 @@ describe("GatheringsService payment aliases", () => {
     });
   });
 
-  it("sólo entrega el alias del destinatario al participante que debe pagarle", async () => {
+  it.each([
+    ["a quien debe pagar", "payer"],
+    ["a quien cobra", "recipient"],
+    ["a quien no tiene ninguna transferencia", "bystander"],
+  ])("entrega %s el alias de quienes cobran y de nadie más", async (_, viewer) => {
     const participants = [
       {
         id: "payer",
@@ -858,11 +862,17 @@ describe("GatheringsService payment aliases", () => {
         createdAt: new Date("2026-08-02"),
         expensesReadyAt: new Date(),
       },
+      {
+        id: "bystander",
+        name: "Caro",
+        createdAt: new Date("2026-08-03"),
+        expensesReadyAt: new Date(),
+      },
     ];
     const prisma = {
       participant: {
         findFirst: jest.fn().mockResolvedValue({
-          id: "payer",
+          id: viewer,
           paymentAlias: null,
           responseToken: "token",
         }),
@@ -877,7 +887,7 @@ describe("GatheringsService payment aliases", () => {
       gathering: {
         findUnique: jest.fn().mockResolvedValue({
           participants,
-          expenseShares: Object.fromEntries(participants.map(p => [p.id, 1])),
+          expenseShares: { payer: 1, recipient: 1, bystander: 0 },
           expenses: [
             {
               id: "expense",
@@ -894,7 +904,7 @@ describe("GatheringsService payment aliases", () => {
 
     const result = await buildService(prisma).getPaymentDetails(
       "gathering",
-      "payer",
+      viewer,
       "token",
     );
 

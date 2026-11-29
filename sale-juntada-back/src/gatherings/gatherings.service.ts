@@ -2157,11 +2157,11 @@ export class GatheringsService {
       return { paymentAlias: participant.paymentAlias, recipients: [] };
     }
 
+    // Todo el grupo ve el alias de quienes tienen algo por cobrar, para poder
+    // copiarlo o reenviarlo. El de quien no cobra no se expone.
     const recipientIds = [
       ...new Set(
-        settlement.transfers
-          .filter((transfer) => transfer.fromParticipantId === participantId)
-          .map((transfer) => transfer.toParticipantId),
+        settlement.transfers.map((transfer) => transfer.toParticipantId),
       ),
     ];
     const recipients = recipientIds.length

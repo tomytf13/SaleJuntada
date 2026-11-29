@@ -72,7 +72,7 @@ export function PaymentAliasEditor({
           ) : null}
         </div>
         <small id="payment-alias-help">
-          Solo lo ve quien deba pagarte.{persistsToProfile && " Se guarda para tus próximas juntadas."}
+          Si tenés algo por cobrar, lo ve el grupo de esta juntada.{persistsToProfile && " Se guarda para tus próximas juntadas."}
         </small>
         {error ? (
           <small className="form-error" role="alert">

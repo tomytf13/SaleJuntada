@@ -37,6 +37,8 @@ import { AnimatedToast } from "../components/AnimatedToast";
 import { AccountDialog } from "../components/AccountDialog";
 
 import { PaymentAliasEditor } from "../components/PaymentAliasEditor";
+import { TransferAlias } from "../components/TransferAlias";
+import { sortTransfersForViewer } from "../utils/transferOrder";
 import { PwaStatus } from "../components/PwaStatus";
 import { GatheringManagementDialog } from "../components/GatheringManagementDialog";
 import { ParticipantAvatar } from "../components/ParticipantAvatar";
@@ -2299,96 +2301,85 @@ function GatheringWorkspace() {
                             </div>
                           )}
                         <AnimatePresence initial={false}>
-                          {expenseSettlement?.transfers.map((transfer) => (
-                            <m.div
-                              className={`transfer-row ${transfer.settled ? "settled" : ""}`}
-                              key={transfer.id}
-                              layout
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -8 }}
-                              transition={standardTransition}
-                            >
-                              <ParticipantAvatar
-                                name={transfer.fromName}
-                                avatarUrl={
-                                  activeGathering.participants.find(
-                                    (participant) =>
-                                      participant.id ===
-                                      transfer.fromParticipantId,
-                                  )?.avatarUrl
-                                }
-                                color="coral"
-                              />
-                              <div>
-                                <strong>{transfer.fromName}</strong>
-                                <div className="transfer-recipient">
-                                  <small>le transfiere a <strong>{transfer.toName}</strong></small>
-                                  {expenseSettlement.allReady &&
-                                  transfer.fromParticipantId ===
-                                    currentParticipant?.id ? (
-                                    recipientAliases.get(
-                                      transfer.toParticipantId,
-                                    ) ? (
-                                      <button
-                                        className="transfer-alias"
-                                        type="button"
-                                        onClick={() =>
-                                          void copyPaymentAlias(
-                                            recipientAliases.get(
-                                              transfer.toParticipantId,
-                                            )!,
-                                          )
-                                        }
-                                        aria-label={`Copiar alias de ${transfer.toName}`}
-                                        title={recipientAliases.get(transfer.toParticipantId) ?? undefined}
-                                      >
-                                        <span aria-hidden="true">⧉</span> Copiar alias
-                                      </button>
-                                    ) : (
-                                      <small className="transfer-alias-missing">
-                                        {transfer.toName} todavía no cargó su
-                                        alias
-                                      </small>
-                                    )
-                                  ) : null}
-                                </div>
-                              </div>
-                              <b>{formatMoney(transfer.amountCents)}</b>
-                              <span className="transfer-arrow">→</span>
-                              <ParticipantAvatar
-                                name={transfer.toName}
-                                avatarUrl={
-                                  activeGathering.participants.find(
-                                    (participant) =>
-                                      participant.id ===
-                                      transfer.toParticipantId,
-                                  )?.avatarUrl
-                                }
-                                color="green"
-                              />
-                              <div className="transfer-state">
-                                {expenseSettlement.allReady &&
-                                transfer.fromParticipantId ===
-                                  currentParticipant?.id ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      confirmTransferPayment(transfer)
-                                    }
-                                  >
-                                    Marcar como transferido
-                                  </button>
-                                ) : (
-                                  <span className="pending-transfer">
-                                    {expenseSettlement.allReady
-                                      ? "Pendiente"
-                                      : "A confirmar"}
+                          {sortTransfersForViewer(
+                            expenseSettlement?.transfers ?? [],
+                            currentParticipant?.id,
+                          ).map((transfer) => {
+                            const pays =
+                              transfer.fromParticipantId ===
+                              currentParticipant?.id;
+                            const receives =
+                              transfer.toParticipantId ===
+                              currentParticipant?.id;
+                            return (
+                              <m.div
+                                className={`transfer-row ${pays || receives ? "is-mine" : ""} ${transfer.settled ? "settled" : ""}`}
+                                key={transfer.id}
+                                layout
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -8 }}
+                                transition={standardTransition}
+                              >
+                                {pays || receives ? (
+                                  <span className="transfer-tag">
+                                    {pays ? "Te toca pagar" : "Te transfieren"}
                                   </span>
-                                )}
-                              </div>
-                            </m.div>
-                          ))}
+                                ) : null}
+                                <div className="transfer-head">
+                                  <ParticipantAvatar
+                                    name={transfer.fromName}
+                                    avatarUrl={
+                                      activeGathering.participants.find(
+                                        (participant) =>
+                                          participant.id ===
+                                          transfer.fromParticipantId,
+                                      )?.avatarUrl
+                                    }
+                                    color="coral"
+                                  />
+                                  <div className="transfer-parties">
+                                    <strong>{transfer.fromName}</strong>
+                                    <small>
+                                      le transfiere a{" "}
+                                      <strong>{transfer.toName}</strong>
+                                    </small>
+                                  </div>
+                                  <b className="transfer-amount">
+                                    {formatMoney(transfer.amountCents)}
+                                  </b>
+                                </div>
+                                {expenseSettlement?.allReady ? (
+                                  <TransferAlias
+                                    alias={recipientAliases.get(
+                                      transfer.toParticipantId,
+                                    )}
+                                    name={transfer.toName}
+                                    isOwn={receives}
+                                    onCopy={copyPaymentAlias}
+                                  />
+                                ) : null}
+                                <div className="transfer-state">
+                                  {expenseSettlement?.allReady && pays ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        confirmTransferPayment(transfer)
+                                      }
+                                    >
+                                      Marcar como transferido
+                                    </button>
+                                  ) : (
+                                    <span className="pending-transfer">
+                                      {expenseSettlement?.allReady
+                                        ? "Pendiente"
+                                        : "A confirmar"}
+                                    </span>
+                                  )}
+                                </div>
+                              </m.div>
+                            );
+                          })}
                         </AnimatePresence>
                         {(expenseSettlement?.completedTransfers.length ?? 0) >
                           0 && (
