@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom";
 import { useGathering } from "../hooks/useGathering";
 import { GatheringHero } from "../components/GatheringHero";
 import { AccountDialog } from "../components/AccountDialog";
+import { declineIntent } from "../utils/declineIntent";
+import "../components/Invitation.css";
 import { PwaStatus } from "../components/PwaStatus";
 import { ApiError, gatheringService } from "../services/gatheringService";
 import { NotFoundGathering } from "./NotFoundGathering";
@@ -55,6 +57,7 @@ export function PublicInvitation() {
       <GatheringHero
         gathering={{ ...gathering, isParticipant: false, participants: [] }}
         onShare={() => void share()}
+        playMusic
       />
       {gathering.status === "CLOSED" && <p className="status-banner">Esta juntada terminó. Si participaste, ingresá para ver tus cuentas y dejar tu opinión.</p>}
       {gathering.status !== "CLOSED" && gathering.status !== "CANCELLED" && <section className="join-gathering invitation-entry">
@@ -64,11 +67,14 @@ export function PublicInvitation() {
         <div className="invitation-entry-copy">
           <h2>{gathering.status === "CONFIRMED" ? "¿Venís?" : "¿Cuándo podés?"}</h2>
           <p>{gathering.status === "CONFIRMED"
-            ? "Ingresá con Google para avisarle al grupo si vas."
-            : "Ingresá con Google para marcar los horarios que te quedan bien."}</p>
-          <button className="primary-button" onClick={() => setLoginOpen(true)}>
-            {gathering.status === "CONFIRMED" ? "Ingresar para responder" : "Ingresar para elegir horarios"}
+            ? "Para responder, ingresá con Google."
+            : "Para responder, ingresá con Google. Después marcás los horarios que te quedan bien."}</p>
+          <button className="primary-button" onClick={() => { declineIntent.remember(slug, false); setLoginOpen(true); }}>
+            Aceptar invitación
             <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="invitation-secondary invitation-decline" onClick={() => { declineIntent.remember(slug, true); setLoginOpen(true); }}>
+            No puedo ir
           </button>
         </div>
       </section>}

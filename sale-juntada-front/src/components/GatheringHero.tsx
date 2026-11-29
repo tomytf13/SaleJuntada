@@ -9,7 +9,11 @@ import {
   Share2,
   Sparkles,
   Users,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { useInvitationMusic } from "../hooks/useInvitationMusic";
+import "./Invitation.css";
 import { Link } from "react-router-dom";
 import { calendarDate, clockTime } from "../utils/schedule";
 import type { Gathering } from "../services/gatheringService";
@@ -17,10 +21,17 @@ import type { Gathering } from "../services/gatheringService";
 export function GatheringHero({
   gathering,
   onShare,
+  playMusic = false,
 }: {
   gathering: Gathering;
   onShare(): void;
+  /** La música suena sólo en la invitación, no en la app de quien ya se sumó. */
+  playMusic?: boolean;
 }) {
+  const musicId = playMusic && gathering.status !== "CLOSED" && gathering.status !== "CANCELLED"
+    ? gathering.musicVideoId ?? null
+    : null;
+  const { attachPlayer, ...music } = useInvitationMusic(musicId);
   const { directionsUrl } = gatheringLocation(gathering);
   const startsAt = gathering.finalizedStart
     ? new Date(gathering.finalizedStart)
@@ -95,8 +106,21 @@ export function GatheringHero({
             <span className="invite-art-dot" />
           </div>
           <FootballCrests title={gathering.title} />
-          <h1 id="gathering-title">{gathering.title}</h1>
-
+          <div className="invite-title-row">
+            {gathering.coverImage ? <img className="invite-cover" src={gathering.coverImage} alt="" /> : null}
+            <h1 id="gathering-title">{gathering.title}</h1>
+            {musicId && music.ready && !music.failed ? (
+              <button type="button" className="invite-mute" onClick={music.toggle} aria-label={music.muted ? "Activar el sonido" : "Silenciar la música"}>
+                {music.muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
+              </button>
+            ) : null}
+          </div>
+          {musicId ? (
+            <div className="invite-music">
+              <div className="invite-music-player" ref={attachPlayer} />
+              {music.failed ? <p>No pudimos cargar el video. <a href={`https://www.youtube.com/watch?v=${musicId}`} target="_blank" rel="noopener noreferrer">Escuchalo en YouTube</a>.</p> : null}
+            </div>
+          ) : null}
         </div>
         <div className="invite-details">
           {gathering.isParticipant ? (

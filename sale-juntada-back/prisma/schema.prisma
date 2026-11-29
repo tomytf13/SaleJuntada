@@ -46,6 +46,9 @@ enum PurchaseCategory {
 }
 
 model Gathering {
+  coverImage            String?
+  musicVideoId          String?                @db.VarChar(11)
+  invitationDeclines    InvitationDecline[]
   id                    String                 @id @default(cuid())
   slug                  String                 @unique
   title                 String
@@ -173,6 +176,17 @@ model UserSocialProfile {
   whatsappPhone     String?
   showWhatsapp      Boolean  @default(false)
   updatedAt         DateTime @updatedAt
+}
+
+model InvitationDecline {
+  gatheringId String
+  authUserId  String
+  name        String    @db.VarChar(80)
+  createdAt   DateTime  @default(now())
+  gathering   Gathering @relation(fields: [gatheringId], references: [id], onDelete: Cascade)
+
+  @@id([gatheringId, authUserId])
+  @@index([authUserId])
 }
 
 model Availability {

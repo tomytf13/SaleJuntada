@@ -25,7 +25,9 @@ La información necesaria para identificar tu cuenta y registrar tu participaci�
 
 ## 3. Qué pueden ver otras personas
 
-**Quienes tienen el enlace de invitación:** pueden acceder al título, descripción, fechas, referencia o dirección del lugar que haya escrito el organizador y cantidad de participantes. El enlace puede reenviarse. No incluyas información confidencial en esos campos.
+**Quienes tienen el enlace de invitación:** pueden acceder al título, descripción, fechas, referencia o dirección del lugar que haya escrito el organizador, cantidad de participantes y, si el organizador las cargó, la imagen de portada y la música de la juntada. El enlace puede reenviarse. No incluyas información confidencial en esos campos.
+
+**Si avisás que no podés ir:** guardamos tu nombre y tu cuenta asociados a esa juntada, sin sumarte al grupo. Quienes se unieron ven tu nombre. Podés retirar el aviso desde la invitación y se elimina al dar de baja tu cuenta.
 
 **Quienes se unen a la juntada:** pueden ver los perfiles del grupo, asistencia, disponibilidad, identificación de cumpleañeros, las redes sociales que cada persona haya cargado y la información compartida en los módulos habilitados: alimentación, pendientes, compras y gastos. Los alias de pago se muestran cuando son necesarios para coordinar las cuentas. El organizador puede gestionar la juntada, sus servicios y responsables.
 
@@ -38,6 +40,8 @@ Usamos **Supabase** para autenticación y almacenamiento, **Vercel** para servir
 **Google** gestiona el inicio de sesión. Los mapas y las búsquedas de lugares utilizan servicios de **OpenStreetMap/Nominatim** y el proveedor de mapas configurado. Estos servicios pueden recibir consultas de lugares o información técnica de la conexión. Al abrir “Ir” o “Ver en el mapa”, se envía el destino a Google Maps; ese servicio gestiona la ubicación de origen y los permisos conforme a sus propias condiciones. Sale Juntada no necesita seguir tu recorrido.
 
 La ubicación del dispositivo se solicita únicamente cuando activás una función que la necesita y el navegador te pide permiso. Podés denegarlo y escribir el lugar manualmente. Si usás tu ubicación como lugar del encuentro y la guardás, sus coordenadas forman parte de la juntada.
+
+Cuando una invitación tiene música, mostramos un reproductor de **YouTube** que intenta reproducirse al abrirla. Al cargarlo, tu navegador se conecta con YouTube y Google, que reciben información técnica de la conexión y la tratan según sus propias condiciones; usamos su modo de privacidad mejorada.
 
 Al abrir Instagram, TikTok, Facebook, WhatsApp u otros enlaces externos, pasás a servicios con sus propias políticas. Compartir voluntariamente una invitación por WhatsApp tampoco implica autorizar a Sale Juntada a leer tus conversaciones o tu agenda.
 

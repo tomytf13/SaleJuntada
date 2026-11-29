@@ -16,6 +16,7 @@ import {
   useState,
   lazy,
   Suspense,
+  type ReactNode,
 } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
@@ -55,6 +56,8 @@ import { useGathering } from "../hooks/useGathering";
 import { useRsvp } from "../hooks/useRsvp";
 import { GatheringHero } from "../components/GatheringHero";
 import { JoinGathering } from "../components/JoinGathering";
+import { InvitationAnswer } from "../components/InvitationAnswer";
+import { GatheringPersonalization } from "../components/GatheringPersonalization";
 import { RsvpSelector } from "../components/RsvpSelector";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { GatheringChecklist } from "../components/GatheringChecklist";
@@ -101,6 +104,12 @@ const PartyGames = lazy(() =>
     default: module.PartyGames,
   })),
 );
+
+/** Mientras completa el formulario para sumarse no se ofrece "No puedo ir". */
+function JoinAnswer({ slug, name, formOpen, canDecline, children }: { slug: string; name: string; formOpen: boolean; canDecline: boolean; children: ReactNode }) {
+  if (formOpen || !canDecline) return <>{children}</>;
+  return <InvitationAnswer slug={slug} name={name}>{children}</InvitationAnswer>;
+}
 
 export default function GatheringPage() {
   const { user, accessToken, isLoading } = useAuth();
@@ -1521,10 +1530,10 @@ function GatheringWorkspace() {
         ) : null}
         <div className="gathering-content">
           {!currentParticipant || !view ? (
-            <GatheringHero gathering={activeGathering} onShare={shareEvent} />
+            <GatheringHero gathering={activeGathering} onShare={shareEvent} playMusic={!currentParticipant && !activeGathering.isParticipant} />
           ) : (
             <header className="module-heading">
-              <ModuleBackCard to={basePath} title={activeGathering.title} />
+              <ModuleBackCard to={basePath} title={activeGathering.title} coverImage={activeGathering.coverImage} />
               <h1 ref={moduleHeadingRef} tabIndex={-1}>
                 {moduleTitle ?? "Servicio no encontrado"}
               </h1>
@@ -1535,6 +1544,15 @@ function GatheringWorkspace() {
               ) : null}
             </header>
           )}
+          {!view && currentParticipant?.isOrganizer && participantSession && (activeGathering.status === "OPEN" || activeGathering.status === "CONFIRMED") ? (
+            <GatheringPersonalization
+              key={activeGathering.id}
+              gathering={activeGathering}
+              participantId={currentParticipant.id}
+              token={participantSession.responseToken}
+              onSaved={(saved) => setActiveGathering((current) => (current ? { ...current, ...saved } : current))}
+            />
+          ) : null}
           {currentParticipant && view && !moduleTitle ? (
             <p>
               Este servicio no existe.{" "}
@@ -1542,17 +1560,24 @@ function GatheringWorkspace() {
             </p>
           ) : null}
           {!currentParticipant && !closed && activeGathering.status !== "CANCELLED" ? (
-            <JoinGathering
-              open={showJoin}
-              defaultName={user ? authName : undefined}
-              isSubmitting={isSubmitting}
-              warning={duplicateNameWarning}
-              error={apiError}
-              hasDate={activeGathering.status === "CONFIRMED"}
-              onOpen={() => setShowJoin(true)}
-              onSubmit={joinGathering}
-              onAccount={() => setShowAccount(true)}
-            />
+            <JoinAnswer
+              slug={activeGathering.slug}
+              name={authName}
+              formOpen={showJoin}
+              canDecline={!activeGathering.isParticipant}
+            >
+              <JoinGathering
+                open={showJoin}
+                defaultName={user ? authName : undefined}
+                isSubmitting={isSubmitting}
+                warning={duplicateNameWarning}
+                error={apiError}
+                hasDate={activeGathering.status === "CONFIRMED"}
+                onOpen={() => setShowJoin(true)}
+                onSubmit={joinGathering}
+                onAccount={() => setShowAccount(true)}
+              />
+            </JoinAnswer>
           ) : null}
           {currentParticipant && serviceArchived ? (
             <div className="service-archived-banner" role="status">
