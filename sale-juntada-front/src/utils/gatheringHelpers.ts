@@ -1,4 +1,5 @@
 import type { GatheringSlot } from "../services/gatheringService";
+import { cropSquare, type CropView } from "./photoCrop";
 
 export type Slot = {
   id: string;
@@ -152,7 +153,16 @@ export function decorateSlot(slot: GatheringSlot, timeZone?: string): Slot {
   };
 }
 
-export async function makeAvatarThumbnail(file: File) {
+/** Foto ya decodificada. `release` libera la URL temporal del navegador. */
+export type LoadedPhoto = {
+  image: HTMLImageElement;
+  url: string;
+  width: number;
+  height: number;
+  release(): void;
+};
+
+export async function loadPhoto(file: File): Promise<LoadedPhoto> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Elegí una imagen válida.");
   }
@@ -160,22 +170,40 @@ export async function makeAvatarThumbnail(file: File) {
     throw new Error("La foto es demasiado pesada. El máximo es 12 MB.");
   }
 
-  const objectUrl = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
+  const release = () => URL.revokeObjectURL(url);
   try {
     const image = new Image();
-    image.src = objectUrl;
+    image.src = url;
     await image.decode();
-    const side = Math.min(image.naturalWidth, image.naturalHeight);
-    const sourceX = (image.naturalWidth - side) / 2;
-    const sourceY = (image.naturalHeight - side) / 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = 192;
-    canvas.height = 192;
-    canvas
-      .getContext("2d")
-      ?.drawImage(image, sourceX, sourceY, side, side, 0, 0, 192, 192);
-    return canvas.toDataURL("image/jpeg", 0.68);
+    return { image, url, width: image.naturalWidth, height: image.naturalHeight, release };
+  } catch {
+    release();
+    throw new Error("No pudimos abrir esa imagen.");
+  }
+}
+
+/** Comprime a 192×192 lo que se ve dentro del marco (por defecto, el centro). */
+export function renderAvatar(
+  photo: LoadedPhoto,
+  frame = 192,
+  view: CropView = { zoom: 1, x: 0, y: 0 },
+) {
+  const crop = cropSquare(photo, frame, view);
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 192;
+  canvas
+    .getContext("2d")
+    ?.drawImage(photo.image, crop.x, crop.y, crop.side, crop.side, 0, 0, 192, 192);
+  return canvas.toDataURL("image/jpeg", 0.68);
+}
+
+export async function makeAvatarThumbnail(file: File) {
+  const photo = await loadPhoto(file);
+  try {
+    return renderAvatar(photo);
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    photo.release();
   }
 }

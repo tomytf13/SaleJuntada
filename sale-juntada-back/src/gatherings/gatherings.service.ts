@@ -1148,13 +1148,64 @@ export class GatheringsService {
     return { id: dto.targetParticipantId, isBirthdayPerson: dto.isBirthdayPerson };
   }
 
-  async updateAvatar(gatheringId: string, participantId: string, participantToken: string | undefined, dto: UpdateAvatarDto) {
-    await this.participantAuth.requireParticipant(gatheringId, participantId, participantToken);
-    return this.prisma.participant.update({
-      where: { id: participantId },
-      data: { avatarUrl: dto.avatarUrl },
-      select: { id: true, name: true, avatarUrl: true },
+  async updateAvatar(
+    gatheringId: string,
+    participantId: string,
+    participantToken: string | undefined,
+    dto: UpdateAvatarDto,
+    identity?: AuthIdentity,
+  ) {
+    const participant = await this.participantAuth.requireParticipant(
+      gatheringId,
+      participantId,
+      participantToken,
+    );
+    const select = { id: true, name: true, avatarUrl: true } as const;
+    if (!dto.applyToAll) {
+      const updated = await this.prisma.participant.update({
+        where: { id: participantId },
+        data: { avatarUrl: dto.avatarUrl },
+        select,
+      });
+      return { ...updated, gatheringIds: [gatheringId] };
+    }
+
+    // Cambia la foto en otras juntadas: la cuenta tiene que ser la dueña.
+    const authUserId = participant.authUserId;
+    if (!authUserId || identity?.id !== authUserId) {
+      throw new ForbiddenException("Este acceso no pertenece a tu cuenta");
+    }
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.userAvatar.upsert({
+        where: { authUserId },
+        create: { authUserId, avatarUrl: dto.avatarUrl },
+        update: { avatarUrl: dto.avatarUrl },
+      });
+      await transaction.participant.updateMany({
+        where: { authUserId },
+        data: { avatarUrl: dto.avatarUrl },
+      });
+      const memberships = await transaction.participant.findMany({
+        where: { authUserId },
+        select: { gatheringId: true },
+      });
+      const updated = await transaction.participant.findUniqueOrThrow({
+        where: { id: participantId },
+        select,
+      });
+      return {
+        ...updated,
+        gatheringIds: memberships.map((m) => m.gatheringId),
+      };
     });
+  }
+
+  private async savedAvatar(authUserId: string) {
+    const saved = await this.prisma.userAvatar.findUnique({
+      where: { authUserId },
+      select: { avatarUrl: true },
+    });
+    return saved?.avatarUrl;
   }
 
   async updateDietaryProfile(
@@ -2535,7 +2586,7 @@ export class GatheringsService {
         authUserId: identity.id,
         name: dto.name?.trim() || this.nameFromIdentity(identity),
         contact: dto.contact ?? identity.email,
-        avatarUrl: dto.avatarUrl,
+        avatarUrl: (await this.savedAvatar(identity.id)) ?? dto.avatarUrl,
         paymentAlias: paymentProfile?.paymentAlias,
         responseToken: generateParticipantToken(),
       },
@@ -2588,6 +2639,8 @@ export class GatheringsService {
         authUserId: identity.id,
         contact: participant.contact ?? identity.email,
         paymentAlias: participant.paymentAlias ?? paymentProfile?.paymentAlias,
+        // Si la cuenta tiene una foto para todas sus juntadas, vale también acá.
+        avatarUrl: await this.savedAvatar(identity.id),
       },
     });
     const result = await this.prisma.participant.findUniqueOrThrow({

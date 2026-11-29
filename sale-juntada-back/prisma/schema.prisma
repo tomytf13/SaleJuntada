@@ -149,6 +149,13 @@ model ChecklistItem {
   @@index([assignedParticipantId])
 }
 
+/// Avatar que la cuenta eligió usar en todas sus juntadas.
+model UserAvatar {
+  authUserId String   @id
+  avatarUrl  String
+  updatedAt  DateTime @updatedAt
+}
+
 model UserPaymentProfile {
   authUserId   String   @id
   paymentAlias String?

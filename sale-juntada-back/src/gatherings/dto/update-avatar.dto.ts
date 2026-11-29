@@ -1,4 +1,4 @@
-import { IsString, Matches, MaxLength } from "class-validator";
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from "class-validator";
 import { AVATAR_MAX_LENGTH, AVATAR_PATTERN } from "./avatar";
 
 export class UpdateAvatarDto {
@@ -8,4 +8,9 @@ export class UpdateAvatarDto {
     message: "Elegí un ícono o subí una imagen válida",
   })
   avatarUrl: string;
+
+  /** Guardarlo en la cuenta y usarlo en todas sus juntadas. */
+  @IsOptional()
+  @IsBoolean()
+  applyToAll?: boolean;
 }

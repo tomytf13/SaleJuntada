@@ -19,6 +19,12 @@ export class UsersController {
     return this.usersService.getGatheringHistory(identity);
   }
 
+  @Get("me/avatar")
+  async getMyAvatar(@Headers("authorization") authorization: string | undefined) {
+    const identity = await this.authService.requireIdentity(authorization);
+    return this.usersService.getAvatar(identity);
+  }
+
   @Delete("me")
   async deleteAccount(
     @Headers("authorization") authorization: string | undefined,

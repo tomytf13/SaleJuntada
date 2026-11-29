@@ -392,11 +392,20 @@ export class GatheringsController {
   async updateAvatar(
     @Param("gatheringId") gatheringId: string,
     @Param("participantId") participantId: string,
+    @Headers("authorization") authorization: string | undefined,
     @Headers("x-participant-token") participantToken: string | undefined,
     @Body() dto: UpdateAvatarDto,
   ) {
-    const participant = await this.gatheringsService.updateAvatar(gatheringId, participantId, participantToken, dto);
-    this.gatheringsGateway.participantsChanged(gatheringId);
+    const identity = await this.authService.requireIdentity(authorization);
+    const { gatheringIds, ...participant } =
+      await this.gatheringsService.updateAvatar(
+        gatheringId,
+        participantId,
+        participantToken,
+        dto,
+        identity,
+      );
+    for (const id of gatheringIds) this.gatheringsGateway.participantsChanged(id);
     return participant;
   }
 

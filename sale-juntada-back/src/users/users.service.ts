@@ -31,6 +31,14 @@ function anonymizeSnapshot(
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async getAvatar(identity: AuthIdentity) {
+    const saved = await this.prisma.userAvatar.findUnique({
+      where: { authUserId: identity.id },
+      select: { avatarUrl: true },
+    });
+    return { avatarUrl: saved?.avatarUrl ?? null };
+  }
+
   async getGatheringHistory(identity: AuthIdentity) {
     const participations = await this.prisma.participant.findMany({
       where: { authUserId: identity.id },
@@ -137,6 +145,7 @@ export class UsersService {
         await tx.userSocialProfile.deleteMany({
           where: { authUserId: identity.id },
         });
+        await tx.userAvatar.deleteMany({ where: { authUserId: identity.id } });
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

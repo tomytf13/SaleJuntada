@@ -1286,7 +1286,7 @@ function GatheringWorkspace() {
   const profileEditor = currentParticipant && participantSession && activeGathering ? (
     <>
     <ParticipantProfileEditor
-      key={`${currentParticipant.id}:${currentParticipant.avatarUrl}`}
+      key={currentParticipant.id}
       gatheringId={activeGathering.id}
       participant={currentParticipant}
       token={participantSession.responseToken}

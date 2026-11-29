@@ -718,6 +718,7 @@ describe("GatheringsService authenticated history", () => {
       gathering: { create: jest.fn().mockResolvedValue(created) },
       purchasePlan: { create: jest.fn() },
       userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+      userAvatar: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     const prisma = {
       $transaction: jest.fn((callback) => callback(transaction)),
@@ -768,6 +769,7 @@ describe("GatheringsService authenticated history", () => {
       },
       purchasePlan: { create: jest.fn().mockResolvedValue({}) },
       userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+      userAvatar: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     const prisma = {
       $transaction: jest.fn((callback) => callback(transaction)),
@@ -1263,6 +1265,7 @@ describe("contacto de una participación autenticada", () => {
           upsert,
         },
         userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+        userAvatar: { findUnique: jest.fn().mockResolvedValue(null) },
       } as unknown as PrismaService;
       const result = await buildService(prisma).addAuthenticatedParticipant(
         "g",
@@ -1309,6 +1312,7 @@ describe("vincular accesos antiguos a una cuenta", () => {
           .mockResolvedValue({ ...participant, authUserId: "me" }),
       },
       userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+      userAvatar: { findUnique: jest.fn().mockResolvedValue(null) },
     } as unknown as PrismaService;
     return { prisma, service: buildService(prisma) };
   }
@@ -1395,5 +1399,30 @@ describe("GatheringsService: habilitar transferencias sin todas las confirmacion
 
     await expect(run()).rejects.toThrow(message);
     expect(tx.participant.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("foto guardada en la cuenta al sumarse", () => {
+  it.each([
+    ["usa la foto guardada en lugar de la que manda el navegador", { avatarUrl: "emoji:🎸" }, "emoji:🎸"],
+    ["sin foto guardada respeta la del navegador", null, "emoji:🦆"],
+  ])("%s", async (_, saved, expected) => {
+    const upsert = jest.fn().mockResolvedValue({ id: "new", responseToken: "token" });
+    const prisma = {
+      gathering: { findUnique: jest.fn().mockResolvedValue({ id: "g", status: "OPEN" }) },
+      participant: { findUnique: jest.fn().mockResolvedValue(null), count: jest.fn().mockResolvedValue(1), upsert },
+      userPaymentProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+      userAvatar: { findUnique: jest.fn().mockResolvedValue(saved) },
+    } as unknown as PrismaService;
+
+    await buildService(prisma).addAuthenticatedParticipant(
+      "g",
+      { id: "google-user", email: "sofi@example.com" },
+      { name: "Sofi", avatarUrl: "emoji:🦆" },
+    );
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ avatarUrl: expected }) }),
+    );
   });
 });
