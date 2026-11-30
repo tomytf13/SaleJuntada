@@ -1,0 +1,4 @@
+ALTER TABLE "GatheringReminder"
+  ADD COLUMN "lastSentAt" TIMESTAMP(3),
+  ADD COLUMN "sentCounts" JSONB NOT NULL DEFAULT '{}',
+  ADD COLUMN "failures" INTEGER NOT NULL DEFAULT 0;

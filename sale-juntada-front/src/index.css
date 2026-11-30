@@ -5112,6 +5112,8 @@ footer > span {
 .gathering-my-part strong { font-size: 15px; }
 .gathering-attendance-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--green); padding: 0 4px 20px; font-size: 14px; text-decoration: none; }
 .gathering-personal { background: var(--paper); padding: 24px; border: 1px solid var(--line); border-radius: 20px; }
+.gathering-reminders p { margin: 12px 0; line-height: 1.5; }
+.gathering-reminders .reminders-disconnected { padding: 12px 16px; border: 1px solid #efb9ac; border-radius: 12px; background: #fff0ec; color: #842f20; }
 .personal-actions { margin-top: 24px; display: grid; gap: 12px; }
 .personal-actions > a { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 16px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-decoration: none; min-height: 56px; }
 .personal-actions small { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
