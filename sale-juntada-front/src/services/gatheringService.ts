@@ -448,7 +448,7 @@ export const reportService = {
 
 let purchaseCatalogRequest: Promise<PurchaseCatalog> | null = null;
 
-export type ReminderSettings = { enabled: boolean; publicKey: string };
+export type ReminderSettings = { enabled: boolean; publicKey: string; endpointHash: string | null };
 export function reminderPreferences(gathering: string, participant: string, device: string, token: string,
   method: "GET" | "PUT" | "DELETE", body?: { endpoint: string; p256dh: string; auth: string }) {
   return request<ReminderSettings>(`/gatherings/${gathering}/participants/${participant}/reminders/${device}`, {

@@ -5,19 +5,32 @@ import {
   OnModuleInit,
 } from "@nestjs/common";
 import { GatheringReminder } from "@prisma/client";
+import { createHash } from "node:crypto";
 import * as push from "web-push";
 import { PrismaService } from "../../prisma/prisma.service";
 import { GatheringsService } from "../gatherings.service";
+import { holdSeconds, isSendingHour, wasSentToday } from "./reminder-schedule";
 
 const interval = 30 * 60_000;
+const longestRetry = 24 * 60 * 60_000;
+const timesPerPending = 3;
 type Settlement = {
+  needsShareConfirmation?: boolean;
+  expenseRound?: number;
   shares?: Record<string, number>;
   allReady: boolean;
   transfers: Array<{ fromParticipantId: string; settled: boolean }>;
   expenses: Array<{ paidByParticipantId: string }>;
 };
 
-export function pendingReminder(
+type Pending = {
+  /** Identifica el pendiente para contar cuántas veces se avisó. */
+  key: string;
+  body: string;
+  page: string;
+};
+
+export function pendingReminders(
   participant: {
     id: string;
     rsvpStatus: string | null;
@@ -26,45 +39,96 @@ export function pendingReminder(
   gathering: { status: string; finalizedStart: Date | null },
   settlement: Settlement | null,
   now: Date,
-) {
-  if (gathering.status === "CANCELLED") return null;
-  const pending: { body: string; page: string }[] = [];
+): Pending[] {
+  if (gathering.status === "CANCELLED") return [];
+  const pending: Pending[] = [];
   if (
     gathering.status === "CONFIRMED" &&
     gathering.finalizedStart &&
     gathering.finalizedStart > now &&
     !participant.rsvpStatus
   ) {
-    pending.push({ body: "Avisale al grupo si vas.", page: "invitados" });
+    pending.push({
+      key: `asistencia:${gathering.finalizedStart.toISOString()}`,
+      body: "Avisale al grupo si vas.",
+      page: "invitados",
+    });
   }
+  if (!settlement) return pending;
+  const round = settlement.expenseRound ?? 1;
   if (
-    settlement?.allReady &&
+    settlement.allReady &&
     settlement.transfers.some(
       (t) => !t.settled && t.fromParticipantId === participant.id,
     )
   ) {
     pending.push({
+      key: `transferencia:${round}`,
       body: "Te queda una transferencia por confirmar.",
       page: "cuentas/transferencias",
     });
   }
-  if (
-    settlement &&
-    !participant.expensesReadyAt &&
-    (settlement.shares ? settlement.shares[participant.id] > 0 : participant.rsvpStatus !== "NOT_GOING") &&
-    (settlement.expenses.length > 0 ||
-      (gathering.status !== "CLOSED" && participant.rsvpStatus === "GOING" &&
-        gathering.finalizedStart &&
-        gathering.finalizedStart <= now)) &&
-    !settlement.expenses.some((e) => e.paidByParticipantId === participant.id)
+  const included = settlement.shares
+    ? settlement.shares[participant.id] > 0
+    : participant.rsvpStatus !== "NOT_GOING";
+  if (!included || participant.expensesReadyAt) return pending;
+  const hasExpenses = settlement.expenses.length > 0;
+  // Sin fecha, el primer gasto es la única señal de que la juntada arrancó.
+  const started =
+    gathering.status === "CLOSED" ||
+    (gathering.finalizedStart ? gathering.finalizedStart <= now : hasExpenses);
+  if (!started) return pending;
+  const paid = settlement.expenses.some(
+    (e) => e.paidByParticipantId === participant.id,
+  );
+  // Hasta que se confirma el reparto, nadie puede marcar que terminó.
+  const canFinish = !settlement.needsShareConfirmation;
+  if (paid) {
+    if (canFinish) {
+      pending.push({
+        key: `listo:${round}`,
+        body: "Si ya cargaste todos tus gastos, marcá que terminaste.",
+        page: "cuentas",
+      });
+    }
+  } else if (
+    hasExpenses ||
+    (gathering.status !== "CLOSED" && participant.rsvpStatus === "GOING")
   ) {
     pending.push({
-      body: "Cargá tus gastos o indicá que no tenés gastos.",
+      key: `gastos:${round}`,
+      body: canFinish
+        ? "Cargá tus gastos o indicá que no tenés gastos."
+        : "Si tenés gastos de la juntada, cargalos.",
       page: "cuentas",
     });
   }
-  if (!pending.length) return null;
-  return { body: pending.map((p) => p.body).join(" "), page: pending[0].page };
+  return pending;
+}
+
+function hashEndpoint(endpoint: string) {
+  return createHash("sha256").update(endpoint).digest("hex");
+}
+
+/** La causa de un envío fallido, sin la dirección privada de la suscripción. */
+function describeFailure(error: unknown, endpoint: string) {
+  const detail =
+    error instanceof push.WebPushError
+      ? `estado ${error.statusCode}: ${error.body}`
+      : error instanceof Error
+        ? error.message
+        : String(error);
+  return detail
+    .split(endpoint)
+    .join("[suscripción]")
+    .replace(/\s+/g, " ")
+    .slice(0, 200);
+}
+
+function errorMessage(error: unknown) {
+  return (error instanceof Error ? error.message : String(error))
+    .replace(/\s+/g, " ")
+    .slice(0, 300);
 }
 
 @Injectable()
@@ -79,8 +143,10 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     this.timer = setInterval(
       () =>
-        void this.tick().catch(() =>
-          this.log.warn("No se pudieron revisar los recordatorios"),
+        void this.tick().catch((error: unknown) =>
+          this.log.warn(
+            `No se pudieron revisar los recordatorios: ${errorMessage(error)}`,
+          ),
         ),
       15_000,
     );
@@ -108,28 +174,48 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     const [subscription, keys] = await Promise.all([
       this.prisma.gatheringReminder.findUnique({
         where: { participantId_deviceId: { participantId, deviceId } },
-        select: { deviceId: true },
+        select: { endpoint: true },
       }),
       this.keys(),
     ]);
-    return { enabled: Boolean(subscription), publicKey: keys.publicKey };
+    return {
+      enabled: Boolean(subscription),
+      publicKey: keys.publicKey,
+      // Permite al navegador saber si la suscripción guardada sigue siendo la suya.
+      endpointHash: subscription ? hashEndpoint(subscription.endpoint) : null,
+    };
   }
 
-  enable(
-    participantId: string,
+  async enable(
+    participant: { id: string; authUserId: string | null },
     deviceId: string,
-    data: Pick<GatheringReminder, "endpoint" | "p256dh" | "auth">,
+    {
+      endpoint,
+      p256dh,
+      auth,
+    }: Pick<GatheringReminder, "endpoint" | "p256dh" | "auth">,
   ) {
-    return this.prisma.gatheringReminder.upsert({
-      where: { participantId_deviceId: { participantId, deviceId } },
-      update: data,
-      create: {
-        participantId,
-        deviceId,
-        ...data,
-        nextCheck: new Date(Date.now() + interval),
+    const data = { endpoint, p256dh, auth, failures: 0 };
+    const nextCheck = new Date(Date.now() + interval);
+    await this.prisma.gatheringReminder.upsert({
+      where: {
+        participantId_deviceId: { participantId: participant.id, deviceId },
       },
+      update: { ...data, nextCheck },
+      create: { participantId: participant.id, deviceId, ...data, nextCheck },
     });
+    // El navegador tiene una sola suscripción: si cambió, las otras juntadas
+    // de la misma cuenta en este dispositivo tienen que usar la nueva.
+    if (participant.authUserId) {
+      await this.prisma.gatheringReminder.updateMany({
+        where: {
+          deviceId,
+          endpoint: { not: endpoint },
+          participant: { authUserId: participant.authUserId },
+        },
+        data,
+      });
+    }
   }
   disable(participantId: string, deviceId: string) {
     return this.prisma.gatheringReminder.deleteMany({
@@ -138,7 +224,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async tick() {
-    if (this.running) return;
+    if (this.running || !isSendingHour(new Date())) return;
     this.running = true;
     try {
       const due = await this.prisma.gatheringReminder.findMany({
@@ -149,8 +235,10 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
       for (const row of due) {
         try {
           await this.deliver(row);
-        } catch {
-          this.log.warn("No se pudo entregar un recordatorio");
+        } catch (error) {
+          this.log.warn(
+            `No se pudo preparar un recordatorio: ${errorMessage(error)}`,
+          );
         }
       }
     } finally {
@@ -165,7 +253,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
       where: { participantId, deviceId, endpoint, nextCheck },
       data: { nextCheck: new Date(now.getTime() + interval) },
     });
-    if (!claim.count) return;
+    if (!claim.count || wasSentToday(row.lastSentAt, now)) return;
     const person = await this.prisma.participant.findUnique({
       where: { id: participantId },
       select: {
@@ -193,20 +281,23 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     const settlement = g.disabledServices.includes("cuentas")
       ? null
       : await this.gatherings.getExpenseSettlement(person.gatheringId);
-    const reminder = pendingReminder(person, g, settlement, now);
-    if (!reminder) return;
+    const counts = (row.sentCounts ?? {}) as Record<string, number>;
+    const pending = pendingReminders(person, g, settlement, now).filter(
+      ({ key }) => (counts[key] ?? 0) < timesPerPending,
+    );
+    if (!pending.length) return;
     const keys = await this.keys();
     try {
       await push.sendNotification(
         { endpoint, keys: { auth: row.auth, p256dh: row.p256dh } },
         JSON.stringify({
           title: g.title,
-          body: reminder.body,
-          url: `/j/${g.slug}/${reminder.page}`,
+          body: pending.map((p) => p.body).join(" "),
+          url: `/j/${g.slug}/${pending[0].page}`,
           tag: `sale-juntada-${participantId}`,
         }),
         {
-          TTL: 0,
+          TTL: holdSeconds(now),
           timeout: 5000,
           vapidDetails: {
             subject: "https://salejuntada.com.ar",
@@ -223,9 +314,33 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
         await this.prisma.gatheringReminder.deleteMany({
           where: { participantId, deviceId, endpoint },
         });
-      } else {
-        throw error;
+        return;
       }
+      const failures = row.failures + 1;
+      const wait = Math.min(interval * 2 ** (failures - 1), longestRetry);
+      this.log.warn(
+        `No se pudo enviar un recordatorio a ${new URL(endpoint).hostname} ` +
+          `(intento ${failures}, reintento en ${wait / 60_000} min): ` +
+          describeFailure(error, endpoint),
+      );
+      await this.prisma.gatheringReminder.updateMany({
+        where: { participantId, deviceId, endpoint },
+        data: { failures, nextCheck: new Date(now.getTime() + wait) },
+      });
+      return;
     }
+    await this.prisma.gatheringReminder.updateMany({
+      where: { participantId, deviceId },
+      data: {
+        lastSentAt: now,
+        failures: 0,
+        sentCounts: {
+          ...counts,
+          ...Object.fromEntries(
+            pending.map(({ key }) => [key, (counts[key] ?? 0) + 1]),
+          ),
+        },
+      },
+    });
   }
 }

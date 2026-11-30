@@ -360,6 +360,11 @@ model GatheringReminder {
   p256dh        String
   auth          String
   nextCheck     DateTime
+  lastSentAt    DateTime?
+  /// Cuántas veces se avisó cada pendiente, por clave.
+  sentCounts    Json        @default("{}")
+  /// Envíos fallidos seguidos; espacia los reintentos.
+  failures      Int         @default(0)
   participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
 
   @@id([participantId, deviceId])

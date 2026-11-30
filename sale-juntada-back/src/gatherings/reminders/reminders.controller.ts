@@ -68,7 +68,7 @@ export class RemindersController {
     @Body() body: SubscriptionDto,
     @Headers("x-participant-token") token?: string,
   ) {
-    await this.participants.requireActiveParticipant(
+    const member = await this.participants.requireActiveParticipant(
       gathering,
       participant,
       token,
@@ -77,7 +77,7 @@ export class RemindersController {
       throw new BadRequestException(
         "El servicio push del navegador no es compatible",
       );
-    await this.reminders.enable(participant, device, body);
+    await this.reminders.enable(member, device, body);
     return { enabled: true };
   }
 

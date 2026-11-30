@@ -12,6 +12,16 @@ function deviceId() {
   return id;
 }
 
+async function hashEndpoint(endpoint: string) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(endpoint),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
 export function GatheringReminders({
   gatheringId,
   participantId,
@@ -28,7 +38,8 @@ export function GatheringReminders({
   const [device] = useState(() => (supported ? deviceId() : ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
+  // Huella de la suscripción que este navegador tiene ahora.
+  const [localHash, setLocalHash] = useState<string | null>();
   const settings = useQuery({
     queryKey: ["reminders", gatheringId, participantId, device],
     enabled: supported,
@@ -41,19 +52,27 @@ export function GatheringReminders({
       void navigator.serviceWorker
         .getRegistration()
         .then((r) => r?.pushManager.getSubscription())
-        .then((s) => {
-          if (active) setSubscribed(Boolean(s));
+        .then((s) => (s ? hashEndpoint(s.endpoint) : null))
+        .then((hash) => {
+          if (active) setLocalHash(hash);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active) setLocalHash(null);
+        });
     return () => {
       active = false;
     };
   }, [supported]);
 
+  // Si el servidor guarda otra suscripción, los avisos no están llegando acá.
   const enabled = Boolean(
     settings.data?.enabled &&
-    subscribed &&
+    localHash &&
+    settings.data.endpointHash === localHash &&
     Notification.permission === "granted",
+  );
+  const disconnected = Boolean(
+    settings.data?.enabled && localHash !== undefined && !enabled,
   );
   const toggle = async () => {
     setBusy(true);
@@ -102,7 +121,7 @@ export function GatheringReminders({
             p256dh: keys.p256dh,
           },
         );
-        setSubscribed(true);
+        setLocalHash(await hashEndpoint(subscription.endpoint));
       }
       await settings.refetch();
     } catch (cause) {
@@ -116,12 +135,23 @@ export function GatheringReminders({
     }
   };
   return (
-    <section className="gathering-personal">
+    <section className="gathering-personal gathering-reminders">
       <h2>Recordatorios de esta juntada</h2>
       <p>
-        Cada 30 minutos te avisamos si te falta responder si vas, cargar tus
-        gastos o confirmar una transferencia.
+        Te avisamos si te falta responder si vas, cargar tus gastos, marcar que
+        terminaste de cargarlos o confirmar una transferencia.
       </p>
+      <p>
+        Como máximo un aviso por día, entre las 10 y las 21 (hora argentina), y
+        hasta tres por cada pendiente. Los de gastos empiezan cuando arranca la
+        juntada o, si no tiene fecha, cuando alguien carga el primero.
+      </p>
+      {disconnected && (
+        <p role="status" className="reminders-disconnected">
+          Los avisos se desconectaron en este dispositivo. Volvé a activarlos
+          para recibirlos.
+        </p>
+      )}
       {supported ? (
         <button
           type="button"

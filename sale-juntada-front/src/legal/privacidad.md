@@ -1,6 +1,6 @@
 # Política de privacidad de Sale Juntada
 
-**Versión de prueba · 29 de noviembre de 2026.**
+**Versión de prueba · 30 de noviembre de 2026.**
 
 Sale Juntada permite organizar encuentros, confirmar asistencia, coordinar qué lleva cada persona y distribuir gastos. Esta política explica qué información se utiliza en https://salejuntada.com.ar y cómo se comparte.
 
@@ -17,7 +17,7 @@ El responsable es **Tomás Agustín Figueroa**, con domicilio en **Próspero Gar
 - **Alimentación:** si usás esa función, guardamos las opciones que seleccionás y cómo vas a resolver tu comida, para mostrarlas al grupo. Algunas opciones pueden revelar información sobre salud. No es necesario completar este apartado para participar. Evitá incluir diagnósticos, historias clínicas o información sensible de otras personas.
 - **Bugs e ideas:** podés enviar un reporte sin iniciar sesión. Guardamos el texto, su categoría, la fecha y el estado de revisión para que el equipo pueda resolverlo.
 - **Opiniones sobre la app:** al terminar una juntada podés enviar al equipo una puntuación y un comentario opcional. Sólo vos y el equipo pueden consultar tu valoración. Podés editarla y se elimina al dar de baja tu cuenta.
-- **Recordatorios opcionales:** si los activás, guardamos la suscripción de tu dispositivo para avisarte cada 30 minutos si tenés algo pendiente. Podés desactivarlos desde Notificaciones.
+- **Recordatorios opcionales:** si los activás, guardamos la suscripción de tu dispositivo para avisarte si tenés algo pendiente, como máximo una vez por día en cada juntada y entre las 10 y las 21 (hora argentina). Para no insistir de más, también guardamos cuándo fue el último aviso, cuántos mandamos por cada pendiente y cuántos envíos fallaron seguidos. Podés desactivarlos desde Notificaciones.
 - **Uso de invitaciones:** registramos la primera apertura de cada invitación y calculamos por semana cuántas juntadas reciben una respuesta de un invitado.
 - **Funcionamiento y seguridad:** nuestros servicios e infraestructura pueden registrar dirección IP, información del navegador, fechas de acceso, solicitudes y errores para entregar la aplicación, mantener la sesión, diagnosticar fallas y prevenir abusos.
 
