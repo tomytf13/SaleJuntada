@@ -39,6 +39,7 @@ import { AccountDialog } from "../components/AccountDialog";
 
 import { PaymentAliasEditor } from "../components/PaymentAliasEditor";
 import { TransferAlias } from "../components/TransferAlias";
+import { paymentKind } from "../utils/paymentDestination";
 import { ModuleBackCard } from "../components/ModuleBackCard";
 import { ArrowRightLeft, ReceiptText } from "lucide-react";
 import { sortTransfersForViewer } from "../utils/transferOrder";
@@ -1031,10 +1032,14 @@ function GatheringWorkspace() {
           participantSession.responseToken,
         ),
       );
-      showNotice(paymentAlias ? "Alias guardado." : "Alias eliminado.");
+      showNotice(
+        paymentAlias
+          ? `${paymentKind(paymentAlias)} guardado.`
+          : "Quitaste tus datos para transferencias.",
+      );
     } catch (error) {
       setApiError(
-        error instanceof Error ? error.message : "No pudimos guardar tu alias.",
+        error instanceof Error ? error.message : "No pudimos guardar tu alias o CBU.",
       );
     } finally {
       setIsSavingPaymentAlias(false);
@@ -1044,9 +1049,11 @@ function GatheringWorkspace() {
   const copyPaymentAlias = async (paymentAlias: string) => {
     try {
       await navigator.clipboard.writeText(paymentAlias);
-      showNotice("Alias copiado. Verificá el titular antes de transferir.");
+      showNotice(
+        `${paymentKind(paymentAlias)} copiado. Verificá el titular antes de transferir.`,
+      );
     } catch {
-      setApiError(`Copiá el alias manualmente: ${paymentAlias}`);
+      setApiError(`Copiá este dato manualmente: ${paymentAlias}`);
     }
   };
 

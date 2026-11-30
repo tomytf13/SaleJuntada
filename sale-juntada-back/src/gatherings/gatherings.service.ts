@@ -54,6 +54,7 @@ import {
   isValidTimeZone,
   zonedWallClockToUtc,
 } from "./slots";
+import { normalizePaymentDestination } from "./payment-destination";
 
 /** Zona de las juntadas ya creadas y de las nuevas que no declaren otra. */
 export const DEFAULT_TIME_ZONE = "America/Argentina/Buenos_Aires";
@@ -2269,10 +2270,10 @@ export class GatheringsService {
       gatheringId,
       participantId,
       participantToken,
-      "No podés editar el alias de otra persona",
+      "No podés editar los datos de cobro de otra persona",
     );
 
-    const paymentAlias = this.normalizePaymentAlias(dto.paymentAlias);
+    const paymentAlias = normalizePaymentDestination(dto.paymentAlias);
     return withActiveGatheringService(
       this.prisma,
       gatheringId,
@@ -2677,17 +2678,6 @@ export class GatheringsService {
   private nameFromIdentity(identity: AuthIdentity) {
     const emailName = identity.email?.split("@")[0]?.trim();
     return emailName || "Invitado";
-  }
-
-  private normalizePaymentAlias(value: string) {
-    const normalized = value.trim().toLowerCase();
-    if (!normalized) return null;
-    if (!/^[a-z0-9.-]{6,20}$/.test(normalized)) {
-      throw new BadRequestException(
-        "El alias debe tener entre 6 y 20 caracteres: letras, números, punto o guion",
-      );
-    }
-    return normalized;
   }
 
   private transferKey(

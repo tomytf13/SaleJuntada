@@ -5320,6 +5320,10 @@ footer > span {
   overflow-wrap: anywhere;
 }
 
+.transfer-alias-block {
+  display: inline-block;
+}
+
 .transfer-alias-action {
   flex-shrink: 0;
   display: inline-flex;
