@@ -15,6 +15,7 @@ import {
 import { useInvitationMusic } from "../hooks/useInvitationMusic";
 import "./Invitation.css";
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 import { calendarDate, clockTime } from "../utils/schedule";
 import type { Gathering } from "../services/gatheringService";
 
@@ -22,11 +23,14 @@ export function GatheringHero({
   gathering,
   onShare,
   playMusic = false,
+  answer,
 }: {
   gathering: Gathering;
   onShare(): void;
   /** La música suena sólo en la invitación, no en la app de quien ya se sumó. */
   playMusic?: boolean;
+  /** Aceptar o avisar que no va: en la invitación van justo debajo del video. */
+  answer?: ReactNode;
 }) {
   const musicId = playMusic && gathering.status !== "CLOSED" && gathering.status !== "CANCELLED"
     ? gathering.musicVideoId ?? null
@@ -121,6 +125,7 @@ export function GatheringHero({
               {music.failed ? <p>No pudimos cargar el video. <a href={`https://www.youtube.com/watch?v=${musicId}`} target="_blank" rel="noopener noreferrer">Escuchalo en YouTube</a>.</p> : null}
             </div>
           ) : null}
+          {answer ? <div className="invite-answer-slot">{answer}</div> : null}
         </div>
         <div className="invite-details">
           {gathering.isParticipant ? (

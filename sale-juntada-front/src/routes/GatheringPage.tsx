@@ -1530,7 +1530,31 @@ function GatheringWorkspace() {
         ) : null}
         <div className="gathering-content">
           {!currentParticipant || !view ? (
-            <GatheringHero gathering={activeGathering} onShare={shareEvent} playMusic={!currentParticipant && !activeGathering.isParticipant} />
+            <GatheringHero
+              gathering={activeGathering}
+              onShare={shareEvent}
+              playMusic={!currentParticipant && !activeGathering.isParticipant}
+              answer={!currentParticipant && !closed && activeGathering.status !== "CANCELLED" ? (
+                <JoinAnswer
+                  slug={activeGathering.slug}
+                  name={authName}
+                  formOpen={showJoin}
+                  canDecline={!activeGathering.isParticipant}
+                >
+                  <JoinGathering
+                    open={showJoin}
+                    defaultName={user ? authName : undefined}
+                    isSubmitting={isSubmitting}
+                    warning={duplicateNameWarning}
+                    error={apiError}
+                    hasDate={activeGathering.status === "CONFIRMED"}
+                    onOpen={() => setShowJoin(true)}
+                    onSubmit={joinGathering}
+                    onAccount={() => setShowAccount(true)}
+                  />
+                </JoinAnswer>
+              ) : null}
+            />
           ) : (
             <header className="module-heading">
               <ModuleBackCard to={basePath} title={activeGathering.title} coverImage={activeGathering.coverImage} />
@@ -1558,26 +1582,6 @@ function GatheringWorkspace() {
               Este servicio no existe.{" "}
               <Link to={basePath}>Volver a la juntada</Link>
             </p>
-          ) : null}
-          {!currentParticipant && !closed && activeGathering.status !== "CANCELLED" ? (
-            <JoinAnswer
-              slug={activeGathering.slug}
-              name={authName}
-              formOpen={showJoin}
-              canDecline={!activeGathering.isParticipant}
-            >
-              <JoinGathering
-                open={showJoin}
-                defaultName={user ? authName : undefined}
-                isSubmitting={isSubmitting}
-                warning={duplicateNameWarning}
-                error={apiError}
-                hasDate={activeGathering.status === "CONFIRMED"}
-                onOpen={() => setShowJoin(true)}
-                onSubmit={joinGathering}
-                onAccount={() => setShowAccount(true)}
-              />
-            </JoinAnswer>
           ) : null}
           {currentParticipant && serviceArchived ? (
             <div className="service-archived-banner" role="status">

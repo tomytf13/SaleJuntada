@@ -2,7 +2,16 @@
 .invite-title-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .invite-title-row h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .invite-cover { width: 92px; height: 92px; flex-shrink: 0; border-radius: 20px; object-fit: cover; }
-.invite-intro:has(.invite-cover) .invite-art { display: none; }
+.invite-intro:has(.invite-cover) .invite-art, .invite-intro:has(.invite-music) .invite-art { display: none; }
+.invite-answer-slot { position: relative; margin-top: 16px; }
+.invite-answer-slot .join-gathering { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 14px; }
+.invite-answer-slot .join-gathering h2 { margin: 0 0 4px; font-size: 20px; }
+.invite-answer-slot .join-gathering p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+.invite-answer-slot .invitation-answer p { margin: 0; }
+/* En la invitación sin cuenta los botones van directo bajo el video, sin recuadro. */
+.invite-answer-slot .invitation-entry { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.invite-answer-slot .invitation-entry-icon { display: none; }
+.invite-answer-slot .invitation-entry .primary-button { width: 100%; justify-content: center; min-height: 52px; }
 .invite-mute { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #d9f247; color: #182b28; cursor: pointer; }
 .invite-mute:focus-visible { outline: 3px solid #fff7e7; outline-offset: 2px; }
 /* YouTube exige que el reproductor se vea, mida al menos 200×200 y no tenga nada encima. */
@@ -11,6 +20,8 @@
 .invite-music-player iframe { display: block; width: 100%; height: 202px; border: 0; }
 .invite-music p { margin: 8px 0 0; font-size: 13px; }
 .invite-music a { color: inherit; font-weight: 700; }
+/* Nada puede quedar flotando sobre el video, ni siquiera en pantallas bajas. */
+body:has(.invite-music) .bug-launcher, body:has(.personalization-video) .bug-launcher { display: none; }
 
 .invitation-answer { display: grid; gap: 10px; width: 100%; }
 .invitation-answer h2 { margin: 0; font-size: 20px; }
@@ -23,15 +34,20 @@
 .personalization-toggle { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border: 0; border-radius: 22px; background: transparent; color: #182b28; font: inherit; text-align: left; cursor: pointer; }
 .personalization-toggle > span:nth-of-type(1) { flex: 1; display: grid; gap: 2px; }
 .personalization-toggle small { color: #52625e; }
-.personalization-body { display: grid; gap: 18px; padding: 0 18px 18px; }
-.personalization-block { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid #dde4da; }
+.personalization-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0 18px 18px; }
+.personalization-block { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; padding-top: 16px; border-top: 1px solid #dde4da; }
+.personalization-body .primary-button { box-sizing: border-box; width: 100%; justify-content: center; }
+/* El selector nativo queda invisible encima del botón, como en la foto de perfil. */
+.personalization .profile-photo-upload { position: relative; justify-content: center; min-height: 52px; margin: 0; padding: 0 16px; border-radius: 14px; background: #1f4b42; color: #fffdfa; cursor: pointer; }
+.personalization .profile-photo-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.personalization .profile-photo-upload:focus-within { outline: 3px solid #809f32; outline-offset: 3px; }
 .personalization-block h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
 .personalization-block p { margin: 0; font-size: 14px; color: #52695f; }
 .personalization-block p.form-error { color: #8a2c14; }
 .personalization-block label[for] { font-weight: 600; }
 .personalization-block input[type="url"] { width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8a9a8f; border-radius: 12px; background: #fff; color: #192d28; font: inherit; font-size: 16px; }
 .personalization-cover { width: 92px; height: 92px; border-radius: 20px; object-fit: cover; }
-.personalization-video { width: 100%; height: 202px; border: 0; border-radius: 12px; background: #000; }
+.personalization-video { box-sizing: border-box; width: 100%; height: 202px; border: 0; border-radius: 12px; background: #000; }
 .personalization .photo-cropper-frame.square { border-radius: 20px; }
 
 .module-back-cover img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
