@@ -1,7 +1,6 @@
 import { useGatheringDraft } from "../hooks/useGatheringDraft";
 import { useState, type FormEvent } from "react";
-
-const aliasPattern = /^[A-Za-z0-9.-]{6,20}$/;
+import { parsePaymentDestination } from "../utils/paymentDestination";
 
 export function PaymentAliasEditor({
   paymentAlias,
@@ -19,21 +18,19 @@ export function PaymentAliasEditor({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const normalized = value.trim().toLowerCase();
-    if (normalized && !aliasPattern.test(normalized)) {
-      setError(
-        "Usá entre 6 y 20 caracteres: letras, números, punto o guion.",
-      );
+    const parsed = parsePaymentDestination(value);
+    if (parsed.error !== undefined) {
+      setError(parsed.error);
       return;
     }
     setError("");
-    void onSave(normalized);
+    void onSave(parsed.value);
   };
 
   return (
     <form className="payment-alias-card" onSubmit={submit} noValidate>
       <div className="payment-alias-copy">
-        <label htmlFor="payment-alias">Tu alias para transferencias</label>
+        <label htmlFor="payment-alias">Tu alias o CBU/CVU para transferencias</label>
 
         <div className="payment-alias-controls">
           <input
@@ -42,10 +39,10 @@ export function PaymentAliasEditor({
             inputMode="text"
             autoComplete="off"
             spellCheck={false}
-            minLength={6}
-            maxLength={20}
-            pattern="[A-Za-z0-9.-]{6,20}"
-            placeholder="Ej. mate.asado.2026"
+            autoCapitalize="none"
+            // Deja lugar para un CBU pegado con espacios o guiones.
+            maxLength={40}
+            placeholder="Alias o 22 números"
             value={value}
             onChange={(event) => {
               setValue(event.target.value);
@@ -53,7 +50,7 @@ export function PaymentAliasEditor({
             }}
             aria-describedby="payment-alias-help"
           />
-          <button type="submit" aria-label="Guardar alias" disabled={isSaving}>
+          <button type="submit" aria-label="Guardar alias o CBU" disabled={isSaving}>
             {isSaving ? "Guardando…" : "Guardar"}
           </button>
           {paymentAlias ? (
@@ -72,7 +69,7 @@ export function PaymentAliasEditor({
           ) : null}
         </div>
         <small id="payment-alias-help">
-          Si tenés algo por cobrar, lo ve el grupo de esta juntada.{persistsToProfile && " Se guarda para tus próximas juntadas."}
+          Cargá uno de los dos. Si tenés algo por cobrar, lo ve el grupo de esta juntada.{persistsToProfile && " Se guarda para tus próximas juntadas."}
         </small>
         {error ? (
           <small className="form-error" role="alert">

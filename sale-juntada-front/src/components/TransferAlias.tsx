@@ -1,5 +1,7 @@
+import { isBankKey, paymentKind } from "../utils/paymentDestination";
+
 /**
- * Alias de quien cobra una transferencia. Se muestra escrito, no escondido
+ * Alias o CBU/CVU de quien cobra una transferencia. Se muestra escrito, no escondido
  * detrás de un botón: en el celular no hay tooltip y hay que poder leerlo
  * para verificarlo o dictarlo.
  *
@@ -20,7 +22,7 @@ export function TransferAlias({
   if (alias === undefined) {
     return (
       <p className="transfer-alias-missing">
-        Alias no disponible por ahora
+        Datos para transferir no disponibles por ahora
       </p>
     );
   }
@@ -28,21 +30,34 @@ export function TransferAlias({
     return (
       <p className="transfer-alias-missing">
         {isOwn
-          ? "Todavía no cargaste tu alias"
-          : `${name} todavía no cargó su alias`}
+          ? "Todavía no cargaste tu alias o CBU"
+          : `${name} todavía no cargó su alias o CBU`}
       </p>
     );
   }
+  const kind = paymentKind(alias);
   return (
     <button
       className="transfer-alias"
       type="button"
       onClick={() => void onCopy(alias)}
-      aria-label={`Copiar alias de ${name}: ${alias}`}
+      aria-label={`Copiar ${kind === "Alias" ? "alias" : kind} de ${name}: ${alias}`}
     >
       <span className="transfer-alias-text">
-        <span className="transfer-alias-label">Alias de {name}</span>
-        <span className="transfer-alias-value">{alias}</span>
+        <span className="transfer-alias-label">{kind} de {name}</span>
+        <span className="transfer-alias-value">
+          {isBankKey(alias) ? (
+            // Si no entra en un renglón, que corte entre los dos bloques del
+            // CBU: así se puede leer y comparar antes de transferir.
+            <>
+              <span className="transfer-alias-block">{alias.slice(0, 8)}</span>
+              <wbr />
+              <span className="transfer-alias-block">{alias.slice(8)}</span>
+            </>
+          ) : (
+            alias
+          )}
+        </span>
       </span>
       <span className="transfer-alias-action">
         <span aria-hidden="true">⧉</span> Copiar
