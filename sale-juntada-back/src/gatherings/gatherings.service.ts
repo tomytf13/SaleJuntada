@@ -40,6 +40,7 @@ import { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { UpdateGatheringDto } from "./dto/update-gathering.dto";
 import { UpdatePaymentAliasDto } from "./dto/update-payment-alias.dto";
 import { withSocialLinks } from "./social/with-social-links";
+import { declinedGuests } from "./invitation/declined-guests";
 import { UpdatePurchasePlanDto } from "./dto/update-purchase-plan.dto";
 import { UpdatePurchaseContributionStatusDto } from "./dto/update-purchase-contribution-status.dto";
 import { UpsertPurchaseContributionDto } from "./dto/upsert-purchase-contribution.dto";
@@ -53,6 +54,7 @@ import {
   isValidTimeZone,
   zonedWallClockToUtc,
 } from "./slots";
+import { normalizePaymentDestination } from "./payment-destination";
 
 /** Zona de las juntadas ya creadas y de las nuevas que no declaren otra. */
 export const DEFAULT_TIME_ZONE = "America/Argentina/Buenos_Aires";
@@ -533,6 +535,10 @@ export class GatheringsService {
           },
           orderBy: { createdAt: "asc" },
         },
+        invitationDeclines: {
+          select: { authUserId: true, name: true },
+          orderBy: { createdAt: "asc" },
+        },
       },
     });
 
@@ -567,6 +573,9 @@ export class GatheringsService {
       finalizedStart: gathering.finalizedStart,
       finalizedEnd: gathering.finalizedEnd,
       finalizedLocation: gathering.finalizedLocation,
+      // La portada y la música son parte de la invitación.
+      coverImage: gathering.coverImage ?? null,
+      musicVideoId: gathering.musicVideoId ?? null,
       participantCount: gathering.participants.length,
       slots: this.slotsFor(gathering),
     };
@@ -606,6 +615,11 @@ export class GatheringsService {
         this.prisma,
         gathering.id,
         gathering.participants,
+      ),
+      declinedGuests: await declinedGuests(
+        this.prisma,
+        gathering.id,
+        gathering.invitationDeclines,
       ),
       // Cómo respondió el grupo es información del grupo: sólo va en esta
       // rama. Se calcula sobre los participantes ya cargados, sin volver a
@@ -2256,10 +2270,10 @@ export class GatheringsService {
       gatheringId,
       participantId,
       participantToken,
-      "No podés editar el alias de otra persona",
+      "No podés editar los datos de cobro de otra persona",
     );
 
-    const paymentAlias = this.normalizePaymentAlias(dto.paymentAlias);
+    const paymentAlias = normalizePaymentDestination(dto.paymentAlias);
     return withActiveGatheringService(
       this.prisma,
       gatheringId,
@@ -2664,17 +2678,6 @@ export class GatheringsService {
   private nameFromIdentity(identity: AuthIdentity) {
     const emailName = identity.email?.split("@")[0]?.trim();
     return emailName || "Invitado";
-  }
-
-  private normalizePaymentAlias(value: string) {
-    const normalized = value.trim().toLowerCase();
-    if (!normalized) return null;
-    if (!/^[a-z0-9.-]{6,20}$/.test(normalized)) {
-      throw new BadRequestException(
-        "El alias debe tener entre 6 y 20 caracteres: letras, números, punto o guion",
-      );
-    }
-    return normalized;
   }
 
   private transferKey(

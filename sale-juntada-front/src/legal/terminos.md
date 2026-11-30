@@ -32,9 +32,9 @@ Cargá fotografías, nombres y otros contenidos que tengas derecho a utilizar. N
 
 Conservás los derechos sobre tu contenido. Autorizás su almacenamiento, procesamiento técnico y presentación únicamente en la medida necesaria para ofrecer las funciones que elegís, por ejemplo mostrar tu avatar al grupo o registrar un gasto. Esta autorización no permite utilizar tu foto en publicidad sin una autorización adicional.
 
-## 5. Gastos, alias y transferencias
+## 5. Gastos, datos de cobro y transferencias
 
-Los cálculos dependen de los importes y participantes cargados por el grupo. Revisá montos, moneda, responsables y alias antes de pagar. Podés informar errores para que se corrijan mediante las funciones disponibles o el canal de soporte.
+Los cálculos dependen de los importes y participantes cargados por el grupo. Revisá montos, moneda, responsables y alias o CBU/CVU antes de pagar. Podés informar errores para que se corrijan mediante las funciones disponibles o el canal de soporte.
 
 Sale Juntada no es una cuenta bancaria, billetera ni servicio de custodia de fondos. Las transferencias se realizan fuera de la app, mediante el banco o proveedor que elijas. Marcar una transferencia como realizada registra una declaración del participante: no es una validación bancaria ni garantiza que la otra persona haya recibido el dinero. La persona destinataria debe verificar la acreditación.
 

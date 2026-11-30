@@ -4,6 +4,7 @@ import { Cake } from "lucide-react";
 import { SocialLinks } from "./SocialLinks";
 import { gatheringService } from "../services/gatheringService";
 import "./AttendanceSummary.css";
+import "./Invitation.css";
 import type { Gathering } from "../services/gatheringService";
 import { summarizeAttendance } from "../hooks/useRsvp";
 import { ParticipantAvatar } from "./ParticipantAvatar";
@@ -78,6 +79,11 @@ export function AttendanceSummary({
           </li>
         ))}
       </ul>
+      {gathering.declinedGuests?.length ? (
+        <p className="declined-guests">
+          <strong>No pueden ir ({gathering.declinedGuests.length}):</strong> {gathering.declinedGuests.map((guest) => guest.name).join(", ")}
+        </p>
+      ) : null}
     </section>
   );
 }
