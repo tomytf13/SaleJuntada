@@ -111,7 +111,6 @@ export function GatheringHero({
           </div>
           <FootballCrests title={gathering.title} />
           <div className="invite-title-row">
-            {gathering.coverImage ? <img className="invite-cover" src={gathering.coverImage} alt="" /> : null}
             <h1 id="gathering-title">{gathering.title}</h1>
             {musicId && music.ready && !music.failed ? (
               <button type="button" className="invite-mute" onClick={music.toggle} aria-label={music.muted ? "Activar el sonido" : "Silenciar la música"}>
@@ -119,6 +118,7 @@ export function GatheringHero({
               </button>
             ) : null}
           </div>
+          {gathering.coverImage ? <img className="invite-cover" src={gathering.coverImage} alt="" /> : null}
           {musicId ? (
             <div className="invite-music">
               <div className="invite-music-player" ref={attachPlayer} />

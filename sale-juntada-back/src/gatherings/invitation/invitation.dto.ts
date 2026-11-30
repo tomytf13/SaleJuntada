@@ -1,11 +1,13 @@
 import { IsOptional, IsString, Matches, MaxLength } from "class-validator";
-import { AVATAR_MAX_LENGTH } from "../dto/avatar";
+
+/** Debajo de los 100 KB que la API acepta por pedido. */
+export const COVER_MAX_LENGTH = 90_000;
 
 export class PersonalizationDto {
   /** Imagen comprimida por el navegador; vacío la quita. Nunca una URL. */
   @IsOptional()
   @IsString()
-  @MaxLength(AVATAR_MAX_LENGTH)
+  @MaxLength(COVER_MAX_LENGTH)
   @Matches(/^(?:data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2})?$/, {
     message: "Subí una imagen válida",
   })

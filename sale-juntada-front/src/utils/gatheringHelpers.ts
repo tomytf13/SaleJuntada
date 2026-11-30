@@ -199,6 +199,31 @@ export function renderAvatar(
   return canvas.toDataURL("image/jpeg", 0.68);
 }
 
+/** Tope de la portada: entra con margen en lo que acepta la API. */
+export const COVER_DATA_LIMIT = 88_000;
+
+/**
+ * La portada se ve grande, así que se guarda con más resolución que un avatar.
+ * Baja calidad y tamaño sólo lo necesario para entrar en el tope.
+ */
+export function renderCover(photo: LoadedPhoto, frame: number, view: CropView) {
+  const crop = cropSquare(photo, frame, view);
+  const canvas = document.createElement("canvas");
+  let result = "";
+  for (const target of [640, 540, 440, 340]) {
+    // Agrandar una foto chica sólo suma peso, no nitidez.
+    const size = Math.min(target, Math.max(192, Math.floor(crop.side)));
+    canvas.width = size;
+    canvas.height = size;
+    canvas.getContext("2d")?.drawImage(photo.image, crop.x, crop.y, crop.side, crop.side, 0, 0, size, size);
+    for (const quality of [0.82, 0.72, 0.62]) {
+      result = canvas.toDataURL("image/jpeg", quality);
+      if (result.length <= COVER_DATA_LIMIT) return result;
+    }
+  }
+  return result;
+}
+
 export async function makeAvatarThumbnail(file: File) {
   const photo = await loadPhoto(file);
   try {
