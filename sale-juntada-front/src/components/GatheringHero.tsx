@@ -113,7 +113,7 @@ export function GatheringHero({
           <div className="invite-title-row">
             <h1 id="gathering-title">{gathering.title}</h1>
             {musicId && music.ready && !music.failed ? (
-              <button type="button" className="invite-mute" onClick={music.toggle} aria-label={music.muted ? "Activar el sonido" : "Silenciar la música"}>
+              <button type="button" className="invite-mute" data-music-toggle onClick={music.toggle} aria-label={music.muted ? "Activar el sonido" : "Silenciar la música"}>
                 {music.muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
               </button>
             ) : null}

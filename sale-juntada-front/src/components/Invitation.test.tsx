@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTOPLAY_CHECK_MS } from "../hooks/useInvitationMusic";
+import { AUTOPLAY_CHECK_MS, UNMUTE_CHECK_MS } from "../hooks/useInvitationMusic";
 import type { Gathering } from "../services/gatheringService";
 import { youTubeVideoId } from "../utils/youtube";
 import type { YouTubeApi } from "../utils/youtubePlayer";
@@ -57,6 +57,62 @@ describe("música de la invitación", () => {
     expect(player.mute).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Activar el sonido" }));
     expect(screen.getByRole("button", { name: "Silenciar la música" })).toBeInTheDocument();
+  });
+
+  const blockedInvitation = async () => {
+    vi.useFakeTimers();
+    hero(true);
+    await act(async () => {});
+    await ready();
+    await act(async () => { events.onAutoplayBlocked({ target: player }); });
+    player.unMute.mockClear();
+    player.mute.mockClear();
+  };
+  const touch = (element: Element = document.body) => act(async () => { fireEvent.pointerUp(element); });
+
+  it("si el celular bloquea el audio, el primer toque en cualquier parte lo activa", async () => {
+    await blockedInvitation();
+    await touch(screen.getByRole("heading", { name: "GTA 6" }));
+    expect(player.unMute).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Silenciar la música" })).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(UNMUTE_CHECK_MS); });
+    expect(player.mute).not.toHaveBeenCalled();
+    // Si después la silencia, ningún otro toque la vuelve a activar.
+    fireEvent.click(screen.getByRole("button", { name: "Silenciar la música" }));
+    await touch();
+    expect(player.unMute).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Activar el sonido" })).toBeInTheDocument();
+  });
+
+  it("tocar el botón de sonido no la activa y la silencia a la vez", async () => {
+    await blockedInvitation();
+    const button = screen.getByRole("button", { name: "Activar el sonido" });
+    await touch(button);
+    expect(player.unMute).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(player.unMute).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Silenciar la música" })).toBeInTheDocument();
+    await touch();
+    expect(player.unMute).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el celular frena el video al activar el audio, sigue sin sonido", async () => {
+    await blockedInvitation();
+    player.getPlayerState.mockReturnValueOnce(2);
+    await touch();
+    await act(async () => { vi.advanceTimersByTime(UNMUTE_CHECK_MS); });
+    expect(player.mute).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Activar el sonido" })).toBeInTheDocument();
+  });
+
+  it("intenta una sola vez: si el celular vuelve a bloquear, no entrecorta el video en cada toque", async () => {
+    await blockedInvitation();
+    await touch();
+    await act(async () => { events.onAutoplayBlocked({ target: player }); });
+    await touch();
+    await touch();
+    expect(player.unMute).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Activar el sonido" })).toBeInTheDocument();
   });
 
   it("no carga YouTube fuera de la invitación, sin música o con la juntada terminada", async () => {
