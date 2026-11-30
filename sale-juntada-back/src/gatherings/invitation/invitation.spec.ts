@@ -4,7 +4,7 @@ import { validate } from "class-validator";
 import { ParticipantAuthService } from "../../participants/participant-auth.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { declinedGuests } from "./declined-guests";
-import { PersonalizationDto } from "./invitation.dto";
+import { COVER_MAX_LENGTH, PersonalizationDto } from "./invitation.dto";
 import { InvitationService, MAX_DECLINES } from "./invitation.service";
 import { youTubeVideoId } from "./youtube";
 
@@ -32,6 +32,9 @@ describe("PersonalizationDto", () => {
   it("acepta una imagen comprimida o vacío, nunca una URL", async () => {
     const check = (coverImage: string) => validate(plainToInstance(PersonalizationDto, { coverImage }));
     expect(await check("data:image/jpeg;base64,QUJD")).toHaveLength(0);
+    const prefix = "data:image/jpeg;base64,";
+    expect(await check(prefix + "A".repeat(COVER_MAX_LENGTH - prefix.length))).toHaveLength(0);
+    expect((await check(prefix + "A".repeat(COVER_MAX_LENGTH))).length).toBeGreaterThan(0);
     expect(await check("")).toHaveLength(0);
     expect((await check("https://evil.example/pixel.png")).length).toBeGreaterThan(0);
     expect((await check("data:image/svg+xml;base64,QUJD")).length).toBeGreaterThan(0);

@@ -1,7 +1,8 @@
 /* Portada y música dentro de la tarjeta de invitación. */
 .invite-title-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .invite-title-row h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.invite-cover { width: 92px; height: 92px; flex-shrink: 0; border-radius: 20px; object-fit: cover; }
+/* Grande y debajo del nombre. El tope por alto deja el video a la vista en celulares bajos. */
+.invite-cover { display: block; width: min(100%, 320px, 40vh); min-width: min(100%, 180px); aspect-ratio: 1; height: auto; margin: 14px auto 0; border-radius: 24px; object-fit: cover; }
 .invite-intro:has(.invite-cover) .invite-art, .invite-intro:has(.invite-music) .invite-art { display: none; }
 .invite-answer-slot { position: relative; margin-top: 16px; }
 .invite-answer-slot .join-gathering { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 14px; }

@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { MAX_ZOOM, MIN_ZOOM, clampView, scaleFor, type CropView } from "../utils/photoCrop";
-import { renderAvatar, type LoadedPhoto } from "../utils/gatheringHelpers";
+import { renderAvatar, renderCover, type LoadedPhoto } from "../utils/gatheringHelpers";
 
 const FRAME = 240;
 const STEP = 12;
@@ -98,7 +98,7 @@ export function PhotoCropper({
         type="button"
         className="primary-button"
         disabled={isSaving}
-        onClick={() => onUse(renderAvatar(photo, FRAME, view))}
+        onClick={() => onUse((shape === "square" ? renderCover : renderAvatar)(photo, FRAME, view))}
       >
         {isSaving ? "Guardando…" : "Usar esta foto"}
       </button>
