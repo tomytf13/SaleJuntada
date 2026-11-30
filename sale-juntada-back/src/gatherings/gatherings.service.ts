@@ -40,6 +40,7 @@ import { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { UpdateGatheringDto } from "./dto/update-gathering.dto";
 import { UpdatePaymentAliasDto } from "./dto/update-payment-alias.dto";
 import { withSocialLinks } from "./social/with-social-links";
+import { declinedGuests } from "./invitation/declined-guests";
 import { UpdatePurchasePlanDto } from "./dto/update-purchase-plan.dto";
 import { UpdatePurchaseContributionStatusDto } from "./dto/update-purchase-contribution-status.dto";
 import { UpsertPurchaseContributionDto } from "./dto/upsert-purchase-contribution.dto";
@@ -534,6 +535,10 @@ export class GatheringsService {
           },
           orderBy: { createdAt: "asc" },
         },
+        invitationDeclines: {
+          select: { authUserId: true, name: true },
+          orderBy: { createdAt: "asc" },
+        },
       },
     });
 
@@ -568,6 +573,9 @@ export class GatheringsService {
       finalizedStart: gathering.finalizedStart,
       finalizedEnd: gathering.finalizedEnd,
       finalizedLocation: gathering.finalizedLocation,
+      // La portada y la música son parte de la invitación.
+      coverImage: gathering.coverImage ?? null,
+      musicVideoId: gathering.musicVideoId ?? null,
       participantCount: gathering.participants.length,
       slots: this.slotsFor(gathering),
     };
@@ -607,6 +615,11 @@ export class GatheringsService {
         this.prisma,
         gathering.id,
         gathering.participants,
+      ),
+      declinedGuests: await declinedGuests(
+        this.prisma,
+        gathering.id,
+        gathering.invitationDeclines,
       ),
       // Cómo respondió el grupo es información del grupo: sólo va en esta
       // rama. Se calcula sobre los participantes ya cargados, sin volver a

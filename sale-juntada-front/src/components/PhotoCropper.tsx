@@ -17,11 +17,14 @@ export function PhotoCropper({
   isSaving,
   onUse,
   onCancel,
+  shape = "circle",
 }: {
   photo: LoadedPhoto;
   isSaving: boolean;
   onUse(avatarUrl: string): void;
   onCancel(): void;
+  /** Los avatares son redondos; la portada de la juntada, cuadrada. */
+  shape?: "circle" | "square";
 }) {
   const [view, setView] = useState<CropView>({ zoom: 1, x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -52,9 +55,9 @@ export function PhotoCropper({
 
   return (
     <div className="photo-cropper">
-      <p id="photo-cropper-help">Mové y acercá la foto dentro del círculo.</p>
+      <p id="photo-cropper-help">Mové y acercá la foto dentro del {shape === "square" ? "recuadro" : "círculo"}.</p>
       <div
-        className="photo-cropper-frame"
+        className={shape === "square" ? "photo-cropper-frame square" : "photo-cropper-frame"}
         role="group"
         aria-label="Encuadre de la foto. Usá las flechas para moverla."
         aria-describedby="photo-cropper-help"

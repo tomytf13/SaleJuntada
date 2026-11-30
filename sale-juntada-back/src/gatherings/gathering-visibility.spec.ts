@@ -24,6 +24,7 @@ const storedGathering = {
   dailyEndMinutes: 24 * 60,
   slotStepMinutes: 60,
   expenseRound: 1,
+  invitationDeclines: [{ authUserId: "auth-declined", name: "Nicolás No Va" }],
   finalizedStart: null,
   finalizedEnd: null,
   finalizedLocation: null,
@@ -123,7 +124,7 @@ describe("getBySlug vista pública", () => {
     const result = await buildService(null).getBySlug("asado");
     const serialized = JSON.stringify(result);
 
-    for (const name of ["Tomy", "Mica"]) {
+    for (const name of ["Tomy", "Mica", "Nicolás No Va", "auth-declined"]) {
       expect(serialized).not.toContain(name);
     }
   });
@@ -171,6 +172,8 @@ describe("getBySlug vista pública", () => {
     // agrega un campo sin decidir explícitamente que puede ser público.
     expect(Object.keys(result).sort()).toEqual(
       [
+        "coverImage",
+        "musicVideoId",
         "dailyEndMinutes",
         "dailyStartMinutes",
         "description",
@@ -231,6 +234,13 @@ describe("getBySlug vista pública", () => {
 });
 
 describe("getBySlug vista de participante", () => {
+  it("muestra quién no puede ir sin revelar su cuenta", async () => {
+    const result = await buildService(TOKEN).getBySlug("asado", TOKEN);
+
+    expect(result).toMatchObject({ declinedGuests: [{ name: "Nicolás No Va" }] });
+    expect(JSON.stringify(result)).not.toContain("auth-declined");
+  });
+
   it("suma las redes de la cuenta sin revelar el WhatsApp oculto ni la cuenta", async () => {
     const result = await buildService(TOKEN).getBySlug("asado", TOKEN);
 

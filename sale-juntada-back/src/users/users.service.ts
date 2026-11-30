@@ -145,6 +145,9 @@ export class UsersService {
         await tx.userSocialProfile.deleteMany({
           where: { authUserId: identity.id },
         });
+        await tx.invitationDecline.deleteMany({
+          where: { authUserId: identity.id },
+        });
         await tx.userAvatar.deleteMany({ where: { authUserId: identity.id } });
       },
       {

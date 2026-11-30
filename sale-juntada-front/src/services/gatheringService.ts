@@ -124,6 +124,10 @@ export type Gathering = {
   finalizedEnd?: string | null;
   finalizedLocation?: string | null;
   participants: Participant[];
+  coverImage?: string | null;
+  musicVideoId?: string | null;
+  /** Quienes avisaron que no van. Sólo en la vista de miembros. */
+  declinedGuests?: { name: string }[];
 };
 
 export type Participant = {
