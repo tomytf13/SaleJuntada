@@ -435,19 +435,19 @@ export type AppReport = { id: string; kind: ReportKind; description: string; sta
 type GrowthCounts = { total: number; current: number; previous: number };
 type AdminAccount = { id: string; email: string | null; createdAt: string };
 type AdminGathering = { id: string; title: string; organizerName: string; status: GatheringStatus; createdAt: string; _count: { participants: number } };
-export type AlertSettings = { connected: boolean; accounts: boolean; gatherings: boolean };
+export type AlertSettings = { publicKey: string; endpoint: string | null; accounts: boolean; gatherings: boolean };
 export const adminService = {
   alertSettings(token: string) {
-    return request<AlertSettings>("/admin/pushover", { headers: {Authorization: `Bearer ${token}`}, cache:"no-store" });
+    return request<AlertSettings>("/admin/push", { headers: {Authorization: `Bearer ${token}`}, cache:"no-store" });
   },
-  saveAlerts(token:string, input: Omit<AlertSettings,"connected"> & {token?:string;user?:string}) {
-    return request<AlertSettings>("/admin/pushover",{method:"PUT",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(input)});
+  saveAlerts(token:string, input: Pick<AlertSettings,"accounts"|"gatherings"> & {endpoint:string;p256dh:string;auth:string}) {
+    return request<AlertSettings>("/admin/push",{method:"PUT",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(input)});
   },
   disconnectAlerts(token:string) {
-    return request<AlertSettings>("/admin/pushover",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+    return request<AlertSettings>("/admin/push",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
   },
   testAlert(token:string,kind:"account"|"gathering") {
-    return request("/admin/pushover/test",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({kind})});
+    return request("/admin/push/test",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({kind})});
   },
   growth(days: number, token: string) {
     return request<{ accounts: GrowthCounts; gatherings: GrowthCounts }>(

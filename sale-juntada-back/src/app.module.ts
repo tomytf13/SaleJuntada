@@ -1,4 +1,4 @@
-import { PushoverService } from "./admin/pushover.service";
+import { AdminPushService } from "./admin/admin-push.service";
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
@@ -28,6 +28,6 @@ import { AdminController } from "./admin/admin.controller";
     UsersModule,
   ],
   controllers: [HealthController, ReportsController, AdminController],
-  providers: [PushoverService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [AdminPushService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

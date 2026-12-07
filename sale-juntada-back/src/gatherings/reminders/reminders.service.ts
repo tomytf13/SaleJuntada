@@ -1,3 +1,4 @@
+import { signingKeys } from "./web-push";
 import {
   Injectable,
   Logger,
@@ -156,27 +157,13 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     clearInterval(this.timer);
   }
 
-  private async keys() {
-    const saved = await this.prisma.reminderSigningKey.findUnique({
-      where: { id: 1 },
-    });
-    return (
-      saved ??
-      this.prisma.reminderSigningKey.upsert({
-        where: { id: 1 },
-        update: { id: 1 },
-        create: { id: 1, ...push.generateVAPIDKeys() },
-      })
-    );
-  }
-
   async settings(participantId: string, deviceId: string) {
     const [subscription, keys] = await Promise.all([
       this.prisma.gatheringReminder.findUnique({
         where: { participantId_deviceId: { participantId, deviceId } },
         select: { endpoint: true },
       }),
-      this.keys(),
+      signingKeys(this.prisma),
     ]);
     return {
       enabled: Boolean(subscription),
@@ -286,7 +273,7 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
       ({ key }) => (counts[key] ?? 0) < timesPerPending,
     );
     if (!pending.length) return;
-    const keys = await this.keys();
+    const keys = await signingKeys(this.prisma);
     try {
       await push.sendNotification(
         { endpoint, keys: { auth: row.auth, p256dh: row.p256dh } },

@@ -1,8 +1,8 @@
 // Imported into the generated Workbox service worker.
 self.addEventListener("push", (event) => {
   if (!event.data) return;
-  const { title, body, url, tag } = event.data.json();
-  if (typeof url !== "string" || !url.startsWith("/j/")) return;
+  const { title, body, url, tag, kind } = event.data.json();
+  if (typeof url !== "string" || (!url.startsWith("/j/") && url !== "/admin")) return;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window" });
@@ -20,7 +20,7 @@ self.addEventListener("push", (event) => {
           };
           const timeout = setTimeout(() => finish(false), 900);
           channel.port1.onmessage = (event) => finish(event.data === true);
-          foreground.postMessage({ type: "sale-juntada-reminder" }, [
+          foreground.postMessage({ type: "sale-juntada-reminder", kind: url === "/admin" ? kind : undefined }, [
             channel.port2,
           ]);
         });
@@ -38,7 +38,7 @@ self.addEventListener("push", (event) => {
 });
 self.addEventListener("notificationclick", (event) => {
   const path = event.notification.data?.url;
-  if (typeof path !== "string" || !path.startsWith("/j/")) return;
+  if (typeof path !== "string" || (!path.startsWith("/j/") && path !== "/admin")) return;
   event.notification.close();
   event.waitUntil(
     (async () => {

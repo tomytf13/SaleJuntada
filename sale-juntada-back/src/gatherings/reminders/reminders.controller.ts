@@ -10,36 +10,10 @@ import {
   Put,
   UseGuards,
 } from "@nestjs/common";
-import { IsString, Matches, MaxLength } from "class-validator";
+import { SubscriptionDto, isPushEndpoint } from "./web-push";
 import { ParticipantAuthService } from "../../participants/participant-auth.service";
 import { GatheringAccountGuard } from "../gathering-account.guard";
 import { RemindersService } from "./reminders.service";
-
-class SubscriptionDto {
-  @IsString() @MaxLength(2048) endpoint!: string;
-  @Matches(/^[A-Za-z0-9_-]{87}$/) p256dh!: string;
-  @Matches(/^[A-Za-z0-9_-]{22}$/) auth!: string;
-}
-
-function isPushEndpoint(value: string) {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
-      !url.port &&
-      (url.hostname === "fcm.googleapis.com" ||
-        url.hostname === "web.push.apple.com" ||
-        url.hostname === "updates.push.services.mozilla.com" ||
-        url.hostname.endsWith(".push.services.mozilla.com") ||
-        url.hostname.endsWith(".notify.windows.com") ||
-        url.hostname.endsWith(".push.apple.com"))
-    );
-  } catch {
-    return false;
-  }
-}
 
 @Controller("gatherings/:gatheringId/participants/:participantId/reminders")
 @UseGuards(GatheringAccountGuard)
