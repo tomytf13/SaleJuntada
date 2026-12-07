@@ -435,7 +435,20 @@ export type AppReport = { id: string; kind: ReportKind; description: string; sta
 type GrowthCounts = { total: number; current: number; previous: number };
 type AdminAccount = { id: string; email: string | null; createdAt: string };
 type AdminGathering = { id: string; title: string; organizerName: string; status: GatheringStatus; createdAt: string; _count: { participants: number } };
+export type AlertSettings = { connected: boolean; accounts: boolean; gatherings: boolean };
 export const adminService = {
+  alertSettings(token: string) {
+    return request<AlertSettings>("/admin/pushover", { headers: {Authorization: `Bearer ${token}`}, cache:"no-store" });
+  },
+  saveAlerts(token:string, input: Omit<AlertSettings,"connected"> & {token?:string;user?:string}) {
+    return request<AlertSettings>("/admin/pushover",{method:"PUT",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(input)});
+  },
+  disconnectAlerts(token:string) {
+    return request<AlertSettings>("/admin/pushover",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+  },
+  testAlert(token:string,kind:"account"|"gathering") {
+    return request("/admin/pushover/test",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({kind})});
+  },
   growth(days: number, token: string) {
     return request<{ accounts: GrowthCounts; gatherings: GrowthCounts }>(
       `/admin/growth?days=${days}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });

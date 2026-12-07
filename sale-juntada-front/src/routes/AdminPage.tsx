@@ -1,3 +1,4 @@
+import { PushoverSettings } from "../components/PushoverSettings";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -141,6 +142,7 @@ function Dashboard({ token, id }: { token: string; id: string }) {
           </>
         )}
       </section>
+      <PushoverSettings token={token} id={id} />
       <Link to="/admin/reportes">Abrir bandeja de bugs e ideas →</Link>
     </>
   );
