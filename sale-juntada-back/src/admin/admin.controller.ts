@@ -1,5 +1,12 @@
+import { IsBoolean, IsIn, IsOptional, Matches } from "class-validator";
+import { Throttle } from "@nestjs/throttler";
+import { PushoverService } from "./pushover.service";
 import {
   BadRequestException,
+  Body,
+  Delete,
+  Post,
+  Put,
   Controller,
   DefaultValuePipe,
   ForbiddenException,
@@ -16,16 +23,64 @@ const pageSize = 25;
 type Counts = { total: number; current: number; previous: number };
 type Account = { id: string; email: string | null; createdAt: Date };
 
+class AlertSettings {
+  @IsBoolean() accounts!: boolean;
+  @IsBoolean() gatherings!: boolean;
+  @IsOptional() @Matches(/^[a-zA-Z0-9]{30}$/) token?: string;
+  @IsOptional() @Matches(/^[a-zA-Z0-9]{30}$/) user?: string;
+}
+class TestAlert {
+  @IsIn(["account", "gathering"]) kind!: "account" | "gathering";
+}
+
 @Controller("admin")
 export class AdminController {
   constructor(
     private readonly db: PrismaService,
     private readonly auth: SupabaseAuthService,
+    private readonly pushover: PushoverService,
   ) {}
 
   private async authorize(authorization?: string) {
-    if (!(await this.auth.requireIdentity(authorization)).isSuperAdmin)
+    const identity = await this.auth.requireIdentity(authorization);
+    if (!identity.isSuperAdmin)
       throw new ForbiddenException("Necesitás acceso de superadministrador.");
+    return identity.id;
+  }
+
+  @Get("pushover")
+  @Header("Cache-Control", "private, no-store")
+  async alertSettings(@Headers("authorization") auth?: string) {
+    return this.pushover.status(await this.authorize(auth));
+  }
+  @Put("pushover")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  async saveAlerts(
+    @Headers("authorization") auth: string | undefined,
+    @Body() input: AlertSettings,
+  ) {
+    const owner = await this.authorize(auth);
+    if (Boolean(input.token) !== Boolean(input.user))
+      throw new BadRequestException("Ingresá las dos claves.");
+    return this.pushover.save(
+      owner,
+      input,
+      input.token && input.user
+        ? { token: input.token, user: input.user }
+        : undefined,
+    );
+  }
+  @Delete("pushover")
+  async disconnectAlerts(@Headers("authorization") auth?: string) {
+    return this.pushover.disconnect(await this.authorize(auth));
+  }
+  @Post("pushover/test")
+  @Throttle({ default: { limit: 6, ttl: 60000 } })
+  async testAlert(
+    @Headers("authorization") auth: string | undefined,
+    @Body() input: TestAlert,
+  ) {
+    return this.pushover.test(await this.authorize(auth), input.kind);
   }
 
   @Get("growth")

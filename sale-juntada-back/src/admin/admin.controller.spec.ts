@@ -1,3 +1,4 @@
+import { PushoverService } from "./pushover.service";
 import { ForbiddenException } from "@nestjs/common";
 import { SupabaseAuthService } from "../auth/supabase-auth.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -11,6 +12,7 @@ it("el permiso de reportes no concede acceso a las cuentas ni a las métricas", 
   const controller = new AdminController(
     db as unknown as PrismaService,
     auth as unknown as SupabaseAuthService,
+    {} as PushoverService,
   );
   await expect(controller.growth("Bearer test", 7)).rejects.toBeInstanceOf(
     ForbiddenException,
