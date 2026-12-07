@@ -1,3 +1,5 @@
+import * as push from "web-push";
+import { signingKeys, SubscriptionDto } from "../gatherings/reminders/web-push";
 import {
   BadRequestException,
   Injectable,
@@ -9,7 +11,7 @@ import {
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 
-type Keys = { token: string; user: string };
+type Keys = SubscriptionDto;
 type Kind = "account" | "gathering";
 type Preferences = { accounts: boolean; gatherings: boolean };
 type Delivery = {
@@ -17,25 +19,23 @@ type Delivery = {
   kind: Kind;
   credentials: string;
   attempts: number;
-  occurred_at: Date;
+  owner_id: string;
 };
 
 const alerts = {
   account: {
     title: "Nuevo registro",
     message: "Se registró una persona en Sale Juntada.",
-    sound: "bike",
   },
   gathering: {
     title: "Nueva juntada",
     message: "Se creó una juntada en Sale Juntada.",
-    sound: "magic",
   },
 };
 
 @Injectable()
-export class PushoverService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(PushoverService.name);
+export class AdminPushService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AdminPushService.name);
   private timer?: ReturnType<typeof setInterval>;
   private busy = false;
   constructor(private readonly db: PrismaService) {}
@@ -57,7 +57,7 @@ export class PushoverService implements OnModuleInit, OnModuleDestroy {
     );
     if (key.length !== 32)
       throw new ServiceUnavailableException(
-        "La conexión a Pushover todavía no está configurada.",
+        "La entrega de avisos todavía no está configurada.",
       );
     return key;
   }
@@ -68,10 +68,12 @@ export class PushoverService implements OnModuleInit, OnModuleDestroy {
       cipher.update(JSON.stringify(keys), "utf8"),
       cipher.final(),
     ]);
-    return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64");
+    return (
+      "wp1:" + Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64")
+    );
   }
   private decrypt(value: string): Keys {
-    const data = Buffer.from(value, "base64");
+    const data = Buffer.from(value.slice(4), "base64");
     const cipher = createDecipheriv(
       "aes-256-gcm",
       this.key(),
@@ -86,52 +88,53 @@ export class PushoverService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private async post(path: string, values: Record<string, string>) {
-    let response: Response;
-    try {
-      response = await fetch("https://api.pushover.net/1/" + path + ".json", {
-        method: "POST",
-        body: new URLSearchParams(values),
-        signal: AbortSignal.timeout(8000),
-      });
-    } catch {
-      throw new ServiceUnavailableException(
-        "Pushover no respondió. Probá de nuevo.",
-      );
-    }
-    if (response.status === 400)
-      throw new BadRequestException(
-        "Revisá las claves y que tu celular esté registrado en Pushover.",
-      );
-    if (!response.ok || (await response.json()).status !== 1)
-      throw new ServiceUnavailableException(
-        "Pushover no pudo procesar el aviso.",
-      );
+  private async send(
+    credentials: string,
+    kind: Kind,
+    tag: string,
+    test = false,
+  ) {
+    const { endpoint, p256dh, auth } = this.decrypt(credentials);
+    const { publicKey, privateKey } = await signingKeys(this.db);
+    await push.sendNotification(
+      { endpoint, keys: { auth, p256dh } },
+      JSON.stringify({
+        title: alerts[kind].title,
+        body: test ? "Aviso de prueba de Sale Juntada." : alerts[kind].message,
+        kind,
+        tag,
+        url: "/admin",
+      }),
+      {
+        TTL: 86400,
+        timeout: 8000,
+        vapidDetails: {
+          subject: "https://salejuntada.com.ar",
+          publicKey,
+          privateKey,
+        },
+      },
+    );
   }
-
   async status(owner: string) {
     const [row] = await this.db.$queryRaw<
-      Preferences[]
-    >`SELECT accounts, gatherings FROM sj_alerts.recipient WHERE owner_id=${owner}::uuid`;
+      (Preferences & { credentials: string })[]
+    >`SELECT accounts,gatherings,credentials FROM sj_alerts.recipient WHERE owner_id=${owner}::uuid AND credentials LIKE 'wp1:%'`;
+    const { publicKey } = await signingKeys(this.db);
     return {
-      connected: Boolean(row),
+      publicKey,
+      endpoint: row ? this.decrypt(row.credentials).endpoint : null,
       accounts: row?.accounts ?? true,
       gatherings: row?.gatherings ?? true,
     };
   }
-  async save(owner: string, prefs: Preferences, keys?: Keys) {
-    if (keys) {
-      const credentials = this.encrypt(keys);
-      await this.post("users/validate", keys);
-      await this.db
-        .$executeRaw`INSERT INTO sj_alerts.recipient(owner_id,credentials,accounts,gatherings)
-        VALUES (${owner}::uuid,${credentials},${prefs.accounts},${prefs.gatherings})
-        ON CONFLICT(owner_id) DO UPDATE SET credentials=excluded.credentials, accounts=excluded.accounts, gatherings=excluded.gatherings`;
-    } else {
-      const n = await this.db
-        .$executeRaw`UPDATE sj_alerts.recipient SET accounts=${prefs.accounts}, gatherings=${prefs.gatherings} WHERE owner_id=${owner}::uuid`;
-      if (!n) throw new BadRequestException("Conectá Pushover primero.");
-    }
+  async save(owner: string, input: Preferences & Keys) {
+    const { endpoint, p256dh, auth } = input;
+    const credentials = this.encrypt({ endpoint, p256dh, auth });
+    await this.db
+      .$executeRaw`INSERT INTO sj_alerts.recipient(owner_id,credentials,accounts,gatherings)
+      VALUES (${owner}::uuid,${credentials},${input.accounts},${input.gatherings})
+      ON CONFLICT(owner_id) DO UPDATE SET credentials=excluded.credentials,accounts=excluded.accounts,gatherings=excluded.gatherings`;
     return this.status(owner);
   }
   async disconnect(owner: string) {
@@ -144,12 +147,15 @@ export class PushoverService implements OnModuleInit, OnModuleDestroy {
     const [row] = await this.db.$queryRaw<
       { credentials: string }[]
     >`SELECT credentials FROM sj_alerts.recipient WHERE owner_id=${owner}::uuid`;
-    if (!row) throw new BadRequestException("Conectá Pushover primero.");
-    await this.post("messages", {
-      ...this.decrypt(row.credentials),
-      ...alerts[kind],
-      message: "Aviso de prueba de Sale Juntada.",
-    });
+    if (!row || !row.credentials.startsWith("wp1:"))
+      throw new BadRequestException("Activá los avisos primero.");
+    try {
+      await this.send(row.credentials, kind, "admin-test-" + kind, true);
+    } catch {
+      throw new ServiceUnavailableException(
+        "No se pudo enviar la prueba. Volvé a activar los avisos en el celular.",
+      );
+    }
     return { sent: true };
   }
 
@@ -161,32 +167,38 @@ export class PushoverService implements OnModuleInit, OnModuleDestroy {
         const [row] = await this.db.$queryRaw<Delivery[]>`WITH next AS (
           SELECT d.id,r.credentials FROM sj_alerts.delivery d JOIN sj_alerts.recipient r USING (owner_id)
           JOIN auth.users u ON u.id=r.owner_id
-          WHERE d.available_at<=now() AND u.deleted_at IS NULL AND u.raw_app_meta_data->'sale_juntada_super_admin'='true'::jsonb
+          WHERE r.credentials LIKE 'wp1:%' AND d.available_at<=now() AND u.deleted_at IS NULL AND u.raw_app_meta_data->'sale_juntada_super_admin'='true'::jsonb
           AND CASE d.kind WHEN 'account' THEN r.accounts ELSE r.gatherings END
           ORDER BY d.available_at,d.id LIMIT 1 FOR UPDATE OF d SKIP LOCKED)
           UPDATE sj_alerts.delivery d SET attempts=attempts+1,available_at=now()+interval '1 minute'
-          FROM next WHERE d.id=next.id RETURNING d.id,d.kind,d.occurred_at,d.attempts,next.credentials`;
+          FROM next WHERE d.id=next.id RETURNING d.id,d.kind,d.owner_id,d.attempts,next.credentials`;
         if (!row) break;
         try {
-          await this.post("messages", {
-            ...this.decrypt(row.credentials),
-            ...alerts[row.kind],
-            timestamp: String(Math.floor(row.occurred_at.getTime() / 1000)),
-            url: "https://salejuntada.com.ar/admin",
-            url_title: "Abrir panel",
-          });
-        } catch {
+          await this.send(
+            row.credentials,
+            row.kind,
+            "admin-" + row.id.toString(),
+          );
+        } catch (error) {
+          if (
+            error instanceof push.WebPushError &&
+            [404, 410].includes(error.statusCode)
+          ) {
+            await this.db
+              .$executeRaw`DELETE FROM sj_alerts.recipient WHERE owner_id=${row.owner_id}::uuid AND credentials=${row.credentials}`;
+            continue;
+          }
           const delay = Math.min(3600, 30 * 2 ** Math.min(row.attempts, 7));
           await this.db
             .$executeRaw`UPDATE sj_alerts.delivery SET available_at=now()+make_interval(secs=>${delay}::int) WHERE id=${row.id} AND attempts=${row.attempts}`;
-          this.logger.warn("Entrega de Pushover pendiente de reintento.");
+          this.logger.warn("Entrega de aviso pendiente de reintento.");
           break;
         }
         await this.db
           .$executeRaw`DELETE FROM sj_alerts.delivery WHERE id=${row.id} AND attempts=${row.attempts}`;
       }
     } catch {
-      this.logger.error("No se pudo procesar la cola de Pushover.");
+      this.logger.error("No se pudo procesar la cola de avisos.");
     } finally {
       this.busy = false;
     }

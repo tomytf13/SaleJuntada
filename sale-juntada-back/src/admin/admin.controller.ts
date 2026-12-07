@@ -1,6 +1,10 @@
-import { IsBoolean, IsIn, IsOptional, Matches } from "class-validator";
+import {
+  SubscriptionDto,
+  isPushEndpoint,
+} from "../gatherings/reminders/web-push";
+import { IsBoolean, IsIn } from "class-validator";
 import { Throttle } from "@nestjs/throttler";
-import { PushoverService } from "./pushover.service";
+import { AdminPushService } from "./admin-push.service";
 import {
   BadRequestException,
   Body,
@@ -23,11 +27,9 @@ const pageSize = 25;
 type Counts = { total: number; current: number; previous: number };
 type Account = { id: string; email: string | null; createdAt: Date };
 
-class AlertSettings {
+class AlertSettings extends SubscriptionDto {
   @IsBoolean() accounts!: boolean;
   @IsBoolean() gatherings!: boolean;
-  @IsOptional() @Matches(/^[a-zA-Z0-9]{30}$/) token?: string;
-  @IsOptional() @Matches(/^[a-zA-Z0-9]{30}$/) user?: string;
 }
 class TestAlert {
   @IsIn(["account", "gathering"]) kind!: "account" | "gathering";
@@ -38,7 +40,7 @@ export class AdminController {
   constructor(
     private readonly db: PrismaService,
     private readonly auth: SupabaseAuthService,
-    private readonly pushover: PushoverService,
+    private readonly push: AdminPushService,
   ) {}
 
   private async authorize(authorization?: string) {
@@ -48,39 +50,35 @@ export class AdminController {
     return identity.id;
   }
 
-  @Get("pushover")
+  @Get("push")
   @Header("Cache-Control", "private, no-store")
   async alertSettings(@Headers("authorization") auth?: string) {
-    return this.pushover.status(await this.authorize(auth));
+    return this.push.status(await this.authorize(auth));
   }
-  @Put("pushover")
+  @Put("push")
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async saveAlerts(
     @Headers("authorization") auth: string | undefined,
     @Body() input: AlertSettings,
   ) {
     const owner = await this.authorize(auth);
-    if (Boolean(input.token) !== Boolean(input.user))
-      throw new BadRequestException("Ingresá las dos claves.");
-    return this.pushover.save(
-      owner,
-      input,
-      input.token && input.user
-        ? { token: input.token, user: input.user }
-        : undefined,
-    );
+    if (!isPushEndpoint(input.endpoint))
+      throw new BadRequestException(
+        "El navegador no ofrece un servicio push compatible.",
+      );
+    return this.push.save(owner, input);
   }
-  @Delete("pushover")
+  @Delete("push")
   async disconnectAlerts(@Headers("authorization") auth?: string) {
-    return this.pushover.disconnect(await this.authorize(auth));
+    return this.push.disconnect(await this.authorize(auth));
   }
-  @Post("pushover/test")
+  @Post("push/test")
   @Throttle({ default: { limit: 6, ttl: 60000 } })
   async testAlert(
     @Headers("authorization") auth: string | undefined,
     @Body() input: TestAlert,
   ) {
-    return this.pushover.test(await this.authorize(auth), input.kind);
+    return this.push.test(await this.authorize(auth), input.kind);
   }
 
   @Get("growth")

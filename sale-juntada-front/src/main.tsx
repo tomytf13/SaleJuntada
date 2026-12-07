@@ -15,7 +15,8 @@ navigator.serviceWorker?.addEventListener("message", (event) => {
   if (event.data?.type !== "sale-juntada-reminder") return;
   const port = event.ports[0];
   if (!port || document.visibilityState !== "visible") { port?.postMessage(false); return; }
-  void new Audio("/aviso-mate.wav").play().then(() => port.postMessage(true), () => port.postMessage(false));
+  const tone = event.data.kind === "account" ? "/aviso-registro.wav" : event.data.kind === "gathering" ? "/aviso-juntada.wav" : "/aviso-mate.wav";
+  void new Audio(tone).play().then(() => port.postMessage(true), () => port.postMessage(false));
 });
 
 const queryClient = new QueryClient({
