@@ -185,6 +185,7 @@ export function AccountDialog({
                     day: "numeric",
                     month: "short",
                     year: "numeric",
+                    timeZone: gathering.timeZone,
                   }).format(eventDate);
                   return (
                     <article className="account-history-card" key={gathering.id}>

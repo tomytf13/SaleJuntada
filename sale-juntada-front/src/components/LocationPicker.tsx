@@ -177,7 +177,9 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
       const matches = await gatheringService.searchLocations(cleanQuery);
       setResults(matches);
       if (matches.length === 0) {
-        setError("No encontramos esa dirección. Probá agregando la ciudad.");
+        setError(
+          "No encontramos esa dirección. Probá agregando la ciudad y el país.",
+        );
       }
     } catch (searchError) {
       setError(

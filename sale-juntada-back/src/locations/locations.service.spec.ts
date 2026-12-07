@@ -22,6 +22,36 @@ describe("LocationsService caché", () => {
     jest.useRealTimers();
   });
 
+  it("busca en todo el mundo: no limita ni sesga por país", async () => {
+    const fetchMock = mockFetchOnce([1]);
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await new LocationsService().search("Gran Vía 1, Madrid");
+
+    const url = fetchMock.mock.calls[0][0] as URL;
+    expect(url.searchParams.get("q")).toBe("Gran Vía 1, Madrid");
+    expect(url.searchParams.has("countrycodes")).toBe(false);
+    expect(url.searchParams.has("viewbox")).toBe(false);
+  });
+
+  it("espera entre llamadas incluso si la anterior falló por la red", async () => {
+    jest.useFakeTimers();
+    const fetchMock = mockFetchOnce([1]).mockRejectedValueOnce(
+      new Error("sin red"),
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const service = new LocationsService();
+
+    await expect(service.search("lisboa centro")).rejects.toThrow("sin red");
+    const next = service.search("lisboa norte");
+
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await expect(next).resolves.toHaveLength(1);
+  });
+
   it("responde desde caché sin volver a llamar a Nominatim", async () => {
     const fetchMock = mockFetchOnce([1]);
     global.fetch = fetchMock as unknown as typeof fetch;

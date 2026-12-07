@@ -48,12 +48,6 @@ export function timeFromMinutes(value: number) {
   return `${hours}:${minutes}`;
 }
 
-export function dateAtMinutes(date: string, minutes: number) {
-  const value = new Date(`${date}T00:00:00`);
-  value.setMinutes(minutes);
-  return value;
-}
-
 export function listNames(names: string[]) {
   return new Intl.ListFormat("es-AR", {
     style: "long",

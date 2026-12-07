@@ -77,6 +77,7 @@ import {
   isGatheringServiceEnabled,
 } from "../utils/gatheringModules";
 import { formatAvailabilitySummary } from "../utils/availability";
+import { windowDaySpan } from "../utils/schedule";
 import {
   dateInputValue,
   decorateSlot,
@@ -267,19 +268,7 @@ function GatheringWorkspace() {
     setApiError("");
     try {
       const source = await gatheringService.getBySlug(item.slug);
-      const sourceStart = new Date(source.windowStart);
-      const sourceEnd = new Date(source.windowEnd);
-      if ((source.dailyEndMinutes ?? 1440) >= 1440) {
-        sourceEnd.setDate(sourceEnd.getDate() - 1);
-      }
-      const daySpan = Math.max(
-        0,
-        Math.round(
-          (new Date(dateInputValue(sourceEnd)).getTime() -
-            new Date(dateInputValue(sourceStart)).getTime()) /
-            86_400_000,
-        ),
-      );
+      const daySpan = windowDaySpan(source);
       const nextStart = new Date();
       nextStart.setDate(nextStart.getDate() + 1);
       const nextEnd = new Date(nextStart);
@@ -1877,6 +1866,7 @@ function GatheringWorkspace() {
                                 const availabilitySummary =
                                   formatAvailabilitySummary(
                                     participant.availabilities,
+                                    activeGathering.timeZone,
                                   );
                                 const colors = [
                                   "peach",
@@ -2558,11 +2548,13 @@ function GatheringWorkspace() {
               weekday: "short",
               day: "numeric",
               month: "short",
+              timeZone: activeGathering?.timeZone,
             }).format(startsAt);
             const timeLabel = new Intl.DateTimeFormat("es-AR", {
               hour: "2-digit",
               minute: "2-digit",
               hour12: false,
+              timeZone: activeGathering?.timeZone,
             }).format(startsAt);
 
             return (
