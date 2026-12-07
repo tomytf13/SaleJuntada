@@ -142,10 +142,11 @@ export function GatheringReminders({
         terminaste de cargarlos o confirmar una transferencia.
       </p>
       <p>
-        Como máximo un aviso por día, entre las 10 y las 21 (hora argentina), y
+        Como máximo un aviso por día para esos pendientes, entre las 10 y las 21 (hora argentina), y
         hasta tres por cada pendiente. Los de gastos empiezan cuando arranca la
         juntada o, si no tiene fecha, cuando alguien carga el primero.
       </p>
+      <p>Al terminar la juntada, los invitados con avisos activos también reciben una invitación para puntuarla y dejar un comentario.</p>
       {disconnected && (
         <p role="status" className="reminders-disconnected">
           Los avisos se desconectaron en este dispositivo. Volvé a activarlos

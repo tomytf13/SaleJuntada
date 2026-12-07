@@ -1606,11 +1606,19 @@ function GatheringWorkspace() {
             <Link className="gathering-attendance-link" to={basePath + "/cuentas"}>Ver gastos y transferencias →</Link>
           )}
           {closed && !view && currentParticipant && participantSession && (
+            <>
+            <GatheringFeedback meeting key={currentParticipant.id + "-meeting"} saved={activeGathering.myMeetingReview}
+              onSave={async feedback => {
+                const saved = await gatheringService.saveMeetingReview(activeGathering.id, currentParticipant.id, participantSession.responseToken, feedback);
+                setActiveGathering(current => current ? {...current, myMeetingReview: saved} : current);
+              }} />
+            <details><summary>Dar mi opinión sobre Sale Juntada</summary>
             <GatheringFeedback key={currentParticipant.id} saved={activeGathering.myFeedback}
               onSave={async feedback => {
                 const saved = await gatheringService.saveFeedback(activeGathering.id, currentParticipant.id, participantSession.responseToken, feedback);
                 setActiveGathering(current => current ? {...current, myFeedback: saved} : current);
               }} />
+            </details></>
           )}
           {closed && view && <p className="status-banner">La juntada terminó. <Link to={basePath}>Volver al inicio</Link></p>}
           <fieldset

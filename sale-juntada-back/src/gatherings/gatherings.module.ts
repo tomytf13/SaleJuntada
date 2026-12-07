@@ -1,3 +1,4 @@
+import { ReviewNotificationsService } from "./reminders/review-notifications.service";
 import { RemindersService } from "./reminders/reminders.service";
 import { RemindersController } from "./reminders/reminders.controller";
 import { GatheringAccountGuard } from "./gathering-account.guard";
@@ -16,6 +17,6 @@ import { GatheringsService } from "./gatherings.service";
 @Module({
   imports: [ParticipantsModule, RsvpModule],
   controllers: [GatheringsController, RemindersController, SocialProfileController, InvitationController],
-  providers: [RemindersService, GatheringAccountGuard, GatheringsService, GatheringsGateway, ChecklistService, SocialProfileService, InvitationService],
+  providers: [ReviewNotificationsService, RemindersService, GatheringAccountGuard, GatheringsService, GatheringsGateway, ChecklistService, SocialProfileService, InvitationService],
 })
 export class GatheringsModule {}

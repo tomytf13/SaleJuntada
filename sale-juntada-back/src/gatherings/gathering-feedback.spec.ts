@@ -67,3 +67,36 @@ describe("cierre y opinión sobre la app", () => {
     ).toBeGreaterThan(0);
   });
 });
+
+it("programa el aviso sólo en la primera transición a cerrada", async () => {
+  const schedule = jest.fn();
+  const close = jest
+    .fn()
+    .mockResolvedValueOnce({ count: 1 })
+    .mockResolvedValueOnce({ count: 0 });
+  const tx = {
+    gathering: { updateMany: close },
+    gatheringReminder: { updateMany: schedule },
+  };
+  const service = new GatheringsService(
+    {
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    } as unknown as PrismaService,
+    {
+      requireOrganizer: async () => ({ gathering: { slug: "asado" } }),
+    } as unknown as ParticipantAuthService,
+    {} as RsvpService,
+  );
+  jest
+    .spyOn(service, "getBySlug")
+    .mockResolvedValue({ status: "CLOSED" } as Awaited<
+      ReturnType<typeof service.getBySlug>
+    >);
+  await service.closeGathering("g", "host", "token");
+  await service.closeGathering("g", "host", "token");
+  expect(schedule).toHaveBeenCalledTimes(1);
+  expect(schedule).toHaveBeenCalledWith({
+    where: { participant: { gatheringId: "g", isOrganizer: false } },
+    data: { reviewDueAt: expect.any(Date), reviewAttempts: 0 },
+  });
+});

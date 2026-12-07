@@ -349,6 +349,12 @@ export class GatheringsController {
     return this.gatheringsService.saveFeedback(id, member, token, dto);
   }
 
+  @Put(":gatheringId/participants/:participantId/review")
+  saveMeetingReview(@Param("gatheringId") id: string, @Param("participantId") member: string,
+    @Headers("x-participant-token") token: string | undefined, @Body() dto: GatheringFeedbackDto) {
+    return this.gatheringsService.saveMeetingReview(id, member, token, dto);
+  }
+
   @Delete(":gatheringId/participants/:participantId/settings")
   async cancelGathering(
     @Param("gatheringId") gatheringId: string,
