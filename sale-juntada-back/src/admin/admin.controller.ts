@@ -1,0 +1,97 @@
+import {
+  BadRequestException,
+  Controller,
+  DefaultValuePipe,
+  ForbiddenException,
+  Get,
+  Header,
+  Headers,
+  ParseIntPipe,
+  Query,
+} from "@nestjs/common";
+import { SupabaseAuthService } from "../auth/supabase-auth.service";
+import { PrismaService } from "../prisma/prisma.service";
+
+const pageSize = 25;
+type Counts = { total: number; current: number; previous: number };
+type Account = { id: string; email: string | null; createdAt: Date };
+
+@Controller("admin")
+export class AdminController {
+  constructor(
+    private readonly db: PrismaService,
+    private readonly auth: SupabaseAuthService,
+  ) {}
+
+  private async authorize(authorization?: string) {
+    if (!(await this.auth.requireIdentity(authorization)).isSuperAdmin)
+      throw new ForbiddenException("Necesitás acceso de superadministrador.");
+  }
+
+  @Get("growth")
+  @Header("Cache-Control", "private, no-store")
+  async growth(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("days", new DefaultValuePipe(30), ParseIntPipe) days: number,
+  ) {
+    await this.authorize(authorization);
+    if (![7, 30, 90].includes(days))
+      throw new BadRequestException("Período inválido.");
+    const now = Date.now();
+    const duration = days * 86_400_000;
+    const start = new Date(now - duration);
+    const previous = new Date(now - 2 * duration);
+    const [accounts, gatherings] = await Promise.all([
+      this.db.$queryRaw<Counts[]>`
+        SELECT count(*)::int AS total,
+          count(*) FILTER (WHERE created_at >= ${start})::int AS current,
+          count(*) FILTER (WHERE created_at >= ${previous} AND created_at < ${start})::int AS previous
+        FROM auth.users WHERE deleted_at IS NULL AND is_anonymous IS NOT TRUE`,
+      this.db.$queryRaw<Counts[]>`
+        SELECT count(*)::int AS total,
+          count(*) FILTER (WHERE "createdAt" >= ${start})::int AS current,
+          count(*) FILTER (WHERE "createdAt" >= ${previous} AND "createdAt" < ${start})::int AS previous
+        FROM "Gathering"`,
+    ]);
+    return { accounts: accounts[0], gatherings: gatherings[0] };
+  }
+
+  @Get("activity")
+  @Header("Cache-Control", "private, no-store")
+  async activity(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("kind") kind: string,
+    @Query("page", new DefaultValuePipe(1), ParseIntPipe) page: number,
+  ) {
+    await this.authorize(authorization);
+    if (page < 1 || page > 1_000_000)
+      throw new BadRequestException("Página inválida.");
+    const skip = (page - 1) * pageSize;
+    if (kind === "accounts") {
+      const rows = await this.db.$queryRaw<Account[]>`
+        SELECT id, email, created_at AS "createdAt" FROM auth.users
+        WHERE deleted_at IS NULL AND is_anonymous IS NOT TRUE
+        ORDER BY created_at DESC, id DESC LIMIT ${pageSize + 1} OFFSET ${skip}`;
+      return {
+        items: rows.slice(0, pageSize),
+        hasMore: rows.length > pageSize,
+      };
+    }
+    if (kind !== "gatherings")
+      throw new BadRequestException("Actividad inválida.");
+    const rows = await this.db.gathering.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip,
+      take: pageSize + 1,
+      select: {
+        id: true,
+        title: true,
+        organizerName: true,
+        createdAt: true,
+        status: true,
+        _count: { select: { participants: true } },
+      },
+    });
+    return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
+  }
+}

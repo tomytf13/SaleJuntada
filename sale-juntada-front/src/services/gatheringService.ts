@@ -432,6 +432,20 @@ export type ReportKind = "BUG" | "IDEA";
 export type ReportStatus = "NEW" | "IN_PROGRESS" | "RESOLVED";
 export type AppReport = { id: string; kind: ReportKind; description: string; status: ReportStatus; createdAt: string };
 
+type GrowthCounts = { total: number; current: number; previous: number };
+type AdminAccount = { id: string; email: string | null; createdAt: string };
+type AdminGathering = { id: string; title: string; organizerName: string; status: GatheringStatus; createdAt: string; _count: { participants: number } };
+export const adminService = {
+  growth(days: number, token: string) {
+    return request<{ accounts: GrowthCounts; gatherings: GrowthCounts }>(
+      `/admin/growth?days=${days}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  },
+  activity(kind: "accounts" | "gatherings", page: number, token: string) {
+    return request<{ items: (AdminAccount | AdminGathering)[]; hasMore: boolean }>(
+      `/admin/activity?kind=${kind}&page=${page}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  },
+};
+
 export const reportService = {
   submit(input: Pick<AppReport, "id" | "kind" | "description">) {
     return request<{id:string}>("/reports", {method:"POST", body:JSON.stringify(input)}, false);

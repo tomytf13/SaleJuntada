@@ -12,6 +12,8 @@ import { RsvpModule } from "./rsvp/rsvp.module";
 import { ReportsController } from "./reports/reports.controller";
 import { UsersModule } from "./users/users.module";
 
+import { AdminController } from "./admin/admin.controller";
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -24,7 +26,7 @@ import { UsersModule } from "./users/users.module";
     LocationsModule,
     UsersModule,
   ],
-  controllers: [HealthController, ReportsController],
+  controllers: [HealthController, ReportsController, AdminController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

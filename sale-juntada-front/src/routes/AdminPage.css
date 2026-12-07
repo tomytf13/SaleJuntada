@@ -1,0 +1,71 @@
+.growth-panel {
+  max-width: 960px;
+  margin: auto;
+  padding: 32px clamp(16px, 4vw, 48px) 64px;
+  color: #16392e;
+}
+.growth-panel h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  margin: 32px 0;
+}
+.growth-panel section {
+  margin-bottom: 36px;
+}
+.growth-panel header,
+.growth-panel nav,
+.growth-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.growth-panel header {
+  margin-bottom: 12px;
+}
+.growth-panel select,
+.growth-panel button {
+  background: white;
+  color: inherit;
+  border: 1px solid #9cb2a5;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.growth-panel button:disabled {
+  opacity: 0.45;
+}
+.growth-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.growth-cards article {
+  padding: 22px;
+  border-radius: 16px;
+  background: #0b4937;
+  color: #fff7e7;
+}
+.growth-cards strong {
+  font-size: 3rem;
+  color: #b9f54a;
+}
+.growth-comparison {
+  margin-top: 16px;
+}
+.growth-panel ul {
+  padding: 0;
+  margin: 0;
+}
+.growth-panel li {
+  border-bottom: 1px solid #cad7cd;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.growth-panel small {
+  display: block;
+}
+.growth-panel nav {
+  margin-top: 16px;
+}
