@@ -241,3 +241,9 @@ Este proyecto está en desarrollo activo y se usa como base para una solución d
 ### Bandeja de bugs e ideas
 
 El bichito permite enviar reportes desde la web sin iniciar sesión. El equipo puede gestionarlos desde **Tu cuenta → Gestionar bugs e ideas** o en `/admin/reportes`. Para habilitar el acceso de una cuenta, asignale el booleano `sale_juntada_admin: true` en su `app_metadata` desde la administración de Supabase Auth, conservando las demás claves. Volvé a iniciar sesión para actualizar el menú. La API comprueba el permiso actual al leer o cambiar un reporte. Quitar esa clave revoca el acceso.
+
+### Panel de crecimiento
+
+El panel está en **Tu cuenta → Panel de crecimiento** y en `/admin`. Para habilitarlo, asigná el booleano `sale_juntada_super_admin: true` en los `app_metadata` de la cuenta correspondiente en Supabase Auth, conservá las demás claves y volvé a iniciar sesión. Este permiso también habilita la bandeja de bugs e ideas.
+
+Las métricas comparan los últimos 7, 30 o 90 días con el período anterior de igual duración. Se cuentan las cuentas registradas que siguen en Supabase Auth y las juntadas que siguen en la base. Los invitados sin cuenta quedan fuera del conteo de registros. La actividad histórica muestra primero las altas más recientes.

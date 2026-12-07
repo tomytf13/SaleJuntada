@@ -159,13 +159,7 @@ export default function LandingPage() {
         </aside>
       </section>
 
-      <m.section
-        className="steps-section"
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.18 }}
-        transition={standardTransition}
-      >
+      <section className="steps-section">
         <span className="section-kicker">ASÍ DE SIMPLE</span>
         <h2>Del "vemos" al "nos vemos".</h2>
         <div className="steps-grid">
@@ -180,7 +174,7 @@ export default function LandingPage() {
             </article>
           ))}
         </div>
-      </m.section>
+      </section>
 
       <footer id="more">
         <a className="brand" href="/">

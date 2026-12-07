@@ -123,7 +123,7 @@ export default function ReportsPage() {
         >
           Ingresar con Google
         </button>
-      ) : user.app_metadata?.sale_juntada_admin === true ? (
+      ) : (user.app_metadata?.sale_juntada_admin === true || user.app_metadata?.sale_juntada_super_admin === true) ? (
         <Inbox key={user.id} token={accessToken} userId={user.id} />
       ) : (
         <p>Esta bandeja es privada para el equipo de Sale Juntada.</p>

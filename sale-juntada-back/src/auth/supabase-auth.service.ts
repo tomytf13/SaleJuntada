@@ -11,6 +11,7 @@ export type AuthIdentity = {
   email: string | null;
   expiresAt?: number;
   isAppAdmin?: boolean;
+  isSuperAdmin?: boolean;
 };
 
 @Injectable()
@@ -63,6 +64,7 @@ export class SupabaseAuthService {
     }
     return {
       id: subject,
+      ...(live.data.user.app_metadata?.sale_juntada_super_admin === true && { isSuperAdmin: true }),
       ...(live.data.user.app_metadata?.sale_juntada_admin === true && { isAppAdmin: true }),
       ...(typeof data.claims.exp === "number"
         ? { expiresAt: data.claims.exp }

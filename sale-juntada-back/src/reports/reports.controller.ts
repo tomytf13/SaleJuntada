@@ -67,7 +67,7 @@ export class ReportsController {
 
   private async requireAdmin(authorization?: string) {
     const identity = await this.auth.requireIdentity(authorization);
-    if (!identity.isAppAdmin)
+    if (!identity.isAppAdmin && !identity.isSuperAdmin)
       throw new ForbiddenException(
         "Sólo el equipo de Sale Juntada puede gestionar reportes.",
       );

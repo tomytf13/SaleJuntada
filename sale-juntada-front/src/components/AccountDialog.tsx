@@ -154,6 +154,7 @@ export function AccountDialog({
           <div className="account-success" role="status">
             Tu cuenta está lista. Las nuevas juntadas quedan vinculadas a este perfil.
           </div>
+          {user.app_metadata?.sale_juntada_super_admin === true && <a href="/admin">Panel de crecimiento</a>}
           {user.app_metadata?.sale_juntada_admin === true && <a href="/admin/reportes">Gestionar bugs e ideas</a>}
           {profileEditor}
           <section className="account-history" aria-labelledby="account-history-title">

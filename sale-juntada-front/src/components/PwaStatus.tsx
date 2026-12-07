@@ -1,11 +1,11 @@
+import {
+  installState,
+  requestInstall,
+  subscribeInstall,
+} from "../utils/installPrompt";
 import { watchServiceWorkerUpdates } from "../utils/serviceWorkerUpdates";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-
-type InstallPromptEvent = Event & {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
 
 const dismissalKey = "sale-juntada:pwa-install-dismissed:v1";
 
@@ -22,11 +22,12 @@ function isStandalone() {
 }
 
 export function PwaStatus() {
-  const [registration, setRegistration] = useState<ServiceWorkerRegistration | undefined>();
-  const [installPrompt, setInstallPrompt] =
-    useState<InstallPromptEvent | null>(null);
+  const [registration, setRegistration] = useState<
+    ServiceWorkerRegistration | undefined
+  >();
+  const install = useSyncExternalStore(subscribeInstall, installState);
   const [online, setOnline] = useState(() => navigator.onLine);
-  const [showIosHelp, setShowIosHelp] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [dismissed, setDismissed] = useState(
     () => localStorage.getItem(dismissalKey) === "true",
   );
@@ -35,7 +36,9 @@ export function PwaStatus() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    onRegisteredSW(_url, nextRegistration) { setRegistration(nextRegistration); },
+    onRegisteredSW(_url, nextRegistration) {
+      setRegistration(nextRegistration);
+    },
   });
 
   useEffect(() => {
@@ -44,34 +47,31 @@ export function PwaStatus() {
   }, [registration]);
 
   useEffect(() => {
-    const handleInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
-    };
-    const handleInstalled = () => setInstallPrompt(null);
     const handleOnline = () => setOnline(true);
     const handleOffline = () => setOnline(false);
 
-    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
-    window.addEventListener("appinstalled", handleInstalled);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
   }, []);
 
   const canOfferInstall =
-    !dismissed && !isStandalone() && (Boolean(installPrompt) || isIosDevice());
+    !dismissed &&
+    !isStandalone() &&
+    install !== "installed" &&
+    (install === "ready" ||
+      isIosDevice() ||
+      /android/i.test(navigator.userAgent) ||
+      showInstallHelp);
   if (!needRefresh && !offlineReady && online && !canOfferInstall) return null;
 
   const dismissInstall = () => {
     localStorage.setItem(dismissalKey, "true");
     setDismissed(true);
-    setShowIosHelp(false);
+    setShowInstallHelp(false);
   };
 
   return (
@@ -79,14 +79,19 @@ export function PwaStatus() {
       {!online ? (
         <div>
           <strong>Estás sin conexión</strong>
-          <span>Podés revisar la app; para guardar cambios necesitás internet.</span>
+          <span>
+            Podés revisar la app; para guardar cambios necesitás internet.
+          </span>
         </div>
       ) : needRefresh ? (
         <div>
           <strong>Hay una versión nueva</strong>
           <span>Actualizá para usar las últimas mejoras.</span>
           <div className="pwa-status-actions">
-            <button type="button" onClick={() => void updateServiceWorker(true)}>
+            <button
+              type="button"
+              onClick={() => void updateServiceWorker(true)}
+            >
               Actualizar
             </button>
             <button type="button" onClick={() => setNeedRefresh(false)}>
@@ -94,7 +99,7 @@ export function PwaStatus() {
             </button>
           </div>
         </div>
-      ) : offlineReady ? (
+      ) : offlineReady && !canOfferInstall ? (
         <div>
           <strong>Sale Juntada quedó lista</strong>
           <span>La interfaz básica ya puede abrirse sin conexión.</span>
@@ -106,24 +111,22 @@ export function PwaStatus() {
         <div>
           <strong>Instalá Sale Juntada</strong>
           <span>
-            {showIosHelp
-              ? "En Safari tocá Compartir y después ‘Agregar a inicio’."
+            {showInstallHelp
+              ? isIosDevice()
+                ? "Abrí el enlace en Safari, tocá Compartir y elegí Agregar a inicio."
+                : "Abrí el enlace en Chrome o Edge. En el menú buscá Instalar aplicación o Agregar a la pantalla principal."
               : "Abrila desde tu pantalla de inicio como una app."}
           </span>
           <div className="pwa-status-actions">
             <button
               type="button"
               onClick={async () => {
-                if (!installPrompt) {
-                  setShowIosHelp(true);
-                  return;
-                }
-                await installPrompt.prompt();
-                const choice = await installPrompt.userChoice;
-                if (choice.outcome === "accepted") setInstallPrompt(null);
+                const outcome = await requestInstall();
+                if (outcome === "manual") setShowInstallHelp(true);
+                if (outcome === "accepted") setDismissed(true);
               }}
             >
-              {isIosDevice() ? "Cómo instalar" : "Instalar"}
+              {install === "ready" ? "Instalar" : "Cómo instalar"}
             </button>
             <button type="button" onClick={dismissInstall}>
               Ahora no
