@@ -118,6 +118,7 @@ model Participant {
   rsvpAt                DateTime?
   expensesReadyAt       DateTime?
   feedback              GatheringFeedback?
+  meetingReview         MeetingReview?
   reminders             GatheringReminder[]
   availabilities        Availability[]
   expensesPaid          Expense[]
@@ -353,12 +354,22 @@ model GatheringFeedback {
   updatedAt     DateTime    @updatedAt
 }
 
+model MeetingReview {
+  participantId String      @id
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  stars         Int
+  comment       String      @default("") @db.VarChar(1000)
+  updatedAt     DateTime    @updatedAt
+}
+
 model GatheringReminder {
   participantId String
   deviceId      String
   endpoint      String
   p256dh        String
   auth          String
+  reviewDueAt   DateTime?
+  reviewAttempts Int @default(0)
   nextCheck     DateTime
   lastSentAt    DateTime?
   /// Cuántas veces se avisó cada pendiente, por clave.
@@ -369,6 +380,7 @@ model GatheringReminder {
 
   @@id([participantId, deviceId])
   @@index([nextCheck])
+  @@index([reviewDueAt])
 }
 
 model ReminderSigningKey {

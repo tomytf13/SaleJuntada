@@ -600,6 +600,9 @@ export class GatheringsService {
       isParticipant: true as const,
       viewerParticipantId: viewer.id,
       ...(gathering.status === GatheringStatus.CLOSED && {
+        myMeetingReview: await this.prisma.meetingReview.findUnique({
+          where: { participantId: viewer.id }, select: { stars: true, comment: true },
+        }),
         myFeedback: await this.prisma.gatheringFeedback.findUnique({
           where: { participantId: viewer.id }, select: { stars: true, comment: true },
         }),
@@ -906,9 +909,18 @@ export class GatheringsService {
 
   async closeGathering(gatheringId: string, participantId: string, token?: string) {
     const organizer = await this.participantAuth.requireOrganizer(gatheringId, participantId, token);
-    const result = await this.prisma.gathering.updateMany({
-      where: { id: gatheringId, status: { notIn: ["CANCELLED", "CLOSED"] } },
-      data: { status: "CLOSED" },
+    const result = await this.prisma.$transaction(async tx => {
+      const changed = await tx.gathering.updateMany({
+        where: { id: gatheringId, status: { notIn: ["CANCELLED", "CLOSED"] } },
+        data: { status: "CLOSED" },
+      });
+      if (changed.count) {
+        await tx.gatheringReminder.updateMany({
+          where: { participant: { gatheringId, isOrganizer: false } },
+          data: { reviewDueAt: new Date(), reviewAttempts: 0 },
+        });
+      }
+      return changed;
     });
     const gathering = await this.getBySlug(organizer.gathering.slug, token);
     if (!result.count && gathering.status !== "CLOSED") throw new ConflictException("La juntada está cancelada.");
@@ -922,6 +934,17 @@ export class GatheringsService {
     return this.prisma.gatheringFeedback.upsert({
       where: { participantId }, create: { participantId, ...data }, update: data,
       select: { stars: true, comment: true },
+    });
+  }
+
+  async saveMeetingReview(gatheringId: string, participantId: string, token: string | undefined, dto: GatheringFeedbackDto) {
+    const participant = await this.participantAuth.requireParticipant(gatheringId, participantId, token);
+    if (participant.gathering.status !== "CLOSED") throw new ConflictException("Podés puntuar la juntada cuando termine.");
+    const data = { stars: dto.stars, comment: dto.comment?.trim() ?? "" };
+    return this.prisma.$transaction(async tx => {
+      const review = await tx.meetingReview.upsert({ where: {participantId}, create: {participantId,...data}, update:data, select: {stars:true,comment:true} });
+      await tx.gatheringReminder.updateMany({where:{participantId,reviewDueAt:{not:null}},data:{reviewDueAt:null}});
+      return review;
     });
   }
 

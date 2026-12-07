@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Instagram, Star } from "lucide-react";
 import type { AppFeedback } from "../services/gatheringService";
 import "./GatheringFeedback.css";
 
 export function GatheringFeedback({
+  meeting = false,
   saved,
   onSave,
 }: {
+  meeting?: boolean;
   saved?: AppFeedback | null;
   onSave(feedback: AppFeedback): Promise<void>;
 }) {
@@ -15,6 +17,14 @@ export function GatheringFeedback({
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (meeting && window.location.hash === "#opinion") {
+      section.current?.scrollIntoView({ block: "start" });
+      section.current?.focus({ preventScroll: true });
+    }
+  }, [meeting]);
+  const titleId = meeting ? "meeting-review-title" : "feedback-title";
   async function submit(event: FormEvent) {
     event.preventDefault();
     setSending(true);
@@ -33,13 +43,23 @@ export function GatheringFeedback({
     }
   }
   return (
-    <section className="gathering-feedback" aria-labelledby="feedback-title">
-      <h2 id="feedback-title">¿Cómo te resultó Sale Juntada?</h2>
+    <section
+      className="gathering-feedback"
+      ref={section}
+      id={meeting ? "opinion" : undefined}
+      tabIndex={-1}
+      aria-labelledby={titleId}
+    >
+      <h2 id={titleId}>
+        {meeting
+          ? "¿Cómo estuvo la juntada?"
+          : "¿Cómo te resultó Sale Juntada?"}
+      </h2>
       {saved && !editing ? (
         <div>
           <p role="status">
-            Gracias por tu opinión. Le diste {saved.stars} de 5 estrellas a la
-            app.
+            Gracias por tu opinión. Le diste {saved.stars} de 5 estrellas a la{" "}
+            {meeting ? "juntada" : "app"}.
           </p>
           <button
             type="button"
@@ -62,7 +82,7 @@ export function GatheringFeedback({
                 <label key={value}>
                   <input
                     type="radio"
-                    name="app-stars"
+                    name={meeting ? "meeting-stars" : "app-stars"}
                     required
                     checked={stars === value}
                     onChange={() => setStars(value)}
@@ -101,15 +121,17 @@ export function GatheringFeedback({
           </button>
         </form>
       )}
-      <a
-        className="feedback-instagram"
-        href="https://www.instagram.com/salejuntada.arg/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <Instagram size={19} aria-hidden="true" /> Seguinos en Instagram ·
-        @salejuntada.arg
-      </a>
+      {!meeting && (
+        <a
+          className="feedback-instagram"
+          href="https://www.instagram.com/salejuntada.arg/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Instagram size={19} aria-hidden="true" /> Seguinos en Instagram ·
+          @salejuntada.arg
+        </a>
+      )}
     </section>
   );
 }

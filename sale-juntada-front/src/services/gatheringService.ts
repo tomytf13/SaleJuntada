@@ -86,6 +86,7 @@ export type RsvpSummary = {
 };
 
 export type Gathering = {
+  myMeetingReview?: AppFeedback | null;
   myFeedback?: AppFeedback | null;
   id: string;
   slug: string;
@@ -696,6 +697,9 @@ export const gatheringService = {
 
   saveFeedback(id: string, member: string, token: string, feedback: AppFeedback) {
     return request<AppFeedback>(`/gatherings/${id}/participants/${member}/feedback`, {method:"PUT", headers:{"x-participant-token": token}, body: JSON.stringify(feedback)});
+  },
+  saveMeetingReview(id: string, member: string, token: string, feedback: AppFeedback) {
+    return request<AppFeedback>(`/gatherings/${id}/participants/${member}/review`, {method:"PUT", headers:{"x-participant-token": token}, body: JSON.stringify(feedback)});
   },
 
   cancelGathering(
